@@ -1,0 +1,662 @@
+{
+  "geysermc:furnace_minecart": {
+    "en": "Furnace Minecart",
+    "zh": "熔炉矿车"
+  },
+  "minecraft:black_concrete_slab": {
+    "en": "Black Concrete Slab",
+    "zh": "黑色混凝土台阶"
+  },
+  "minecraft:black_concrete_stairs": {
+    "en": "Black Concrete Stairs",
+    "zh": "黑色混凝土楼梯"
+  },
+  "minecraft:black_cushion": {
+    "en": "Black Cushion",
+    "zh": "黑色坐垫"
+  },
+  "minecraft:black_wool_slab": {
+    "en": "Black Wool Slab",
+    "zh": "黑色羊毛台阶"
+  },
+  "minecraft:black_wool_stairs": {
+    "en": "Black Wool Stairs",
+    "zh": "黑色羊毛楼梯"
+  },
+  "minecraft:blue_concrete_slab": {
+    "en": "Blue Concrete Slab",
+    "zh": "蓝色混凝土台阶"
+  },
+  "minecraft:blue_concrete_stairs": {
+    "en": "Blue Concrete Stairs",
+    "zh": "蓝色混凝土楼梯"
+  },
+  "minecraft:blue_cushion": {
+    "en": "Blue Cushion",
+    "zh": "蓝色坐垫"
+  },
+  "minecraft:blue_wool_slab": {
+    "en": "Blue Wool Slab",
+    "zh": "蓝色羊毛台阶"
+  },
+  "minecraft:blue_wool_stairs": {
+    "en": "Blue Wool Stairs",
+    "zh": "蓝色羊毛楼梯"
+  },
+  "minecraft:brittle_ice": {
+    "en": "Brittle Ice",
+    "zh": "脆冰"
+  },
+  "minecraft:brown_concrete_slab": {
+    "en": "Brown Concrete Slab",
+    "zh": "棕色混凝土台阶"
+  },
+  "minecraft:brown_concrete_stairs": {
+    "en": "Brown Concrete Stairs",
+    "zh": "棕色混凝土楼梯"
+  },
+  "minecraft:brown_cushion": {
+    "en": "Brown Cushion",
+    "zh": "棕色坐垫"
+  },
+  "minecraft:brown_wool_slab": {
+    "en": "Brown Wool Slab",
+    "zh": "棕色羊毛台阶"
+  },
+  "minecraft:brown_wool_stairs": {
+    "en": "Brown Wool Stairs",
+    "zh": "棕色羊毛楼梯"
+  },
+  "minecraft:calcite_pillar": {
+    "en": "Calcite Pillar",
+    "zh": "方解石柱"
+  },
+  "minecraft:calcite_slab": {
+    "en": "Calcite Slab",
+    "zh": "方解石台阶"
+  },
+  "minecraft:calcite_stairs": {
+    "en": "Calcite Stairs",
+    "zh": "方解石楼梯"
+  },
+  "minecraft:calcite_wall": {
+    "en": "Calcite Wall",
+    "zh": "方解石墙"
+  },
+  "minecraft:chiseled_cinnabar": {
+    "en": "Chiseled Cinnabar",
+    "zh": "雕纹朱砂"
+  },
+  "minecraft:chiseled_packed_ice": {
+    "en": "Chiseled Packed Ice",
+    "zh": "雕纹浮冰"
+  },
+  "minecraft:chiseled_sulfur": {
+    "en": "Chiseled Sulfur",
+    "zh": "雕纹硫磺"
+  },
+  "minecraft:cinnabar": {
+    "en": "Cinnabar",
+    "zh": "朱砂"
+  },
+  "minecraft:cinnabar_brick_slab": {
+    "en": "Cinnabar Brick Slab",
+    "zh": "朱砂砖台阶"
+  },
+  "minecraft:cinnabar_brick_stairs": {
+    "en": "Cinnabar Brick Stairs",
+    "zh": "朱砂砖楼梯"
+  },
+  "minecraft:cinnabar_brick_wall": {
+    "en": "Cinnabar Brick Wall",
+    "zh": "朱砂砖墙"
+  },
+  "minecraft:cinnabar_bricks": {
+    "en": "Cinnabar Bricks",
+    "zh": "朱砂砖"
+  },
+  "minecraft:cinnabar_slab": {
+    "en": "Cinnabar Slab",
+    "zh": "朱砂台阶"
+  },
+  "minecraft:cinnabar_stairs": {
+    "en": "Cinnabar Stairs",
+    "zh": "朱砂楼梯"
+  },
+  "minecraft:cinnabar_wall": {
+    "en": "Cinnabar Wall",
+    "zh": "朱砂墙"
+  },
+  "minecraft:cyan_concrete_slab": {
+    "en": "Cyan Concrete Slab",
+    "zh": "青色混凝土台阶"
+  },
+  "minecraft:cyan_concrete_stairs": {
+    "en": "Cyan Concrete Stairs",
+    "zh": "青色混凝土楼梯"
+  },
+  "minecraft:cyan_cushion": {
+    "en": "Cyan Cushion",
+    "zh": "青色坐垫"
+  },
+  "minecraft:cyan_wool_slab": {
+    "en": "Cyan Wool Slab",
+    "zh": "青色羊毛台阶"
+  },
+  "minecraft:cyan_wool_stairs": {
+    "en": "Cyan Wool Stairs",
+    "zh": "青色羊毛楼梯"
+  },
+  "minecraft:frostbite_spawn_egg": {
+    "en": "Frostbite Spawn Egg",
+    "zh": "霜冻怪刷怪蛋"
+  },
+  "minecraft:golden_dandelion": {
+    "en": "Golden Dandelion",
+    "zh": "金色蒲公英"
+  },
+  "minecraft:gray_concrete_slab": {
+    "en": "Gray Concrete Slab",
+    "zh": "灰色混凝土台阶"
+  },
+  "minecraft:gray_concrete_stairs": {
+    "en": "Gray Concrete Stairs",
+    "zh": "灰色混凝土楼梯"
+  },
+  "minecraft:gray_cushion": {
+    "en": "Gray Cushion",
+    "zh": "灰色坐垫"
+  },
+  "minecraft:gray_wool_slab": {
+    "en": "Gray Wool Slab",
+    "zh": "灰色羊毛台阶"
+  },
+  "minecraft:gray_wool_stairs": {
+    "en": "Gray Wool Stairs",
+    "zh": "灰色羊毛楼梯"
+  },
+  "minecraft:green_concrete_slab": {
+    "en": "Green Concrete Slab",
+    "zh": "绿色混凝土台阶"
+  },
+  "minecraft:green_concrete_stairs": {
+    "en": "Green Concrete Stairs",
+    "zh": "绿色混凝土楼梯"
+  },
+  "minecraft:green_cushion": {
+    "en": "Green Cushion",
+    "zh": "绿色坐垫"
+  },
+  "minecraft:green_wool_slab": {
+    "en": "Green Wool Slab",
+    "zh": "绿色羊毛台阶"
+  },
+  "minecraft:green_wool_stairs": {
+    "en": "Green Wool Stairs",
+    "zh": "绿色羊毛楼梯"
+  },
+  "minecraft:ice_ball": {
+    "en": "Ice Ball",
+    "zh": "冰球"
+  },
+  "minecraft:ice_crystal": {
+    "en": "Ice Crystal",
+    "zh": "冰晶"
+  },
+  "minecraft:icicle": {
+    "en": "Icicle",
+    "zh": "冰锥"
+  },
+  "minecraft:light_blue_concrete_slab": {
+    "en": "Light Blue Concrete Slab",
+    "zh": "淡蓝色混凝土台阶"
+  },
+  "minecraft:light_blue_concrete_stairs": {
+    "en": "Light Blue Concrete Stairs",
+    "zh": "淡蓝色混凝土楼梯"
+  },
+  "minecraft:light_blue_cushion": {
+    "en": "Light Blue Cushion",
+    "zh": "淡蓝色坐垫"
+  },
+  "minecraft:light_blue_wool_slab": {
+    "en": "Light Blue Wool Slab",
+    "zh": "淡蓝色羊毛台阶"
+  },
+  "minecraft:light_blue_wool_stairs": {
+    "en": "Light Blue Wool Stairs",
+    "zh": "淡蓝色羊毛楼梯"
+  },
+  "minecraft:light_gray_concrete_slab": {
+    "en": "Light Gray Concrete Slab",
+    "zh": "淡灰色混凝土台阶"
+  },
+  "minecraft:light_gray_concrete_stairs": {
+    "en": "Light Gray Concrete Stairs",
+    "zh": "淡灰色混凝土楼梯"
+  },
+  "minecraft:light_gray_cushion": {
+    "en": "Light Gray Cushion",
+    "zh": "淡灰色坐垫"
+  },
+  "minecraft:light_gray_wool_slab": {
+    "en": "Light Gray Wool Slab",
+    "zh": "淡灰色羊毛台阶"
+  },
+  "minecraft:light_gray_wool_stairs": {
+    "en": "Light Gray Wool Stairs",
+    "zh": "淡灰色羊毛楼梯"
+  },
+  "minecraft:lime_concrete_slab": {
+    "en": "Lime Concrete Slab",
+    "zh": "黄绿色混凝土台阶"
+  },
+  "minecraft:lime_concrete_stairs": {
+    "en": "Lime Concrete Stairs",
+    "zh": "黄绿色混凝土楼梯"
+  },
+  "minecraft:lime_cushion": {
+    "en": "Lime Cushion",
+    "zh": "黄绿色坐垫"
+  },
+  "minecraft:lime_wool_slab": {
+    "en": "Lime Wool Slab",
+    "zh": "黄绿色羊毛台阶"
+  },
+  "minecraft:lime_wool_stairs": {
+    "en": "Lime Wool Stairs",
+    "zh": "黄绿色羊毛楼梯"
+  },
+  "minecraft:magenta_concrete_slab": {
+    "en": "Magenta Concrete Slab",
+    "zh": "品红色混凝土台阶"
+  },
+  "minecraft:magenta_concrete_stairs": {
+    "en": "Magenta Concrete Stairs",
+    "zh": "品红色混凝土楼梯"
+  },
+  "minecraft:magenta_cushion": {
+    "en": "Magenta Cushion",
+    "zh": "品红色坐垫"
+  },
+  "minecraft:magenta_wool_slab": {
+    "en": "Magenta Wool Slab",
+    "zh": "品红色羊毛台阶"
+  },
+  "minecraft:magenta_wool_stairs": {
+    "en": "Magenta Wool Stairs",
+    "zh": "品红色羊毛楼梯"
+  },
+  "minecraft:music_disc_bounce": {
+    "en": "Music Disc (Bounce)",
+    "zh": "音乐唱片（Bounce）"
+  },
+  "minecraft:music_disc_flurry": {
+    "en": "Music Disc (Flurry)",
+    "zh": "音乐唱片（Flurry）"
+  },
+  "minecraft:orange_concrete_slab": {
+    "en": "Orange Concrete Slab",
+    "zh": "橙色混凝土台阶"
+  },
+  "minecraft:orange_concrete_stairs": {
+    "en": "Orange Concrete Stairs",
+    "zh": "橙色混凝土楼梯"
+  },
+  "minecraft:orange_cushion": {
+    "en": "Orange Cushion",
+    "zh": "橙色坐垫"
+  },
+  "minecraft:orange_poplar_leaves": {
+    "en": "Orange Poplar Leaves",
+    "zh": "橙色白杨树叶"
+  },
+  "minecraft:orange_wool_slab": {
+    "en": "Orange Wool Slab",
+    "zh": "橙色羊毛台阶"
+  },
+  "minecraft:orange_wool_stairs": {
+    "en": "Orange Wool Stairs",
+    "zh": "橙色羊毛楼梯"
+  },
+  "minecraft:packed_ice_brick_slab": {
+    "en": "Packed Ice Brick Slab",
+    "zh": "浮冰砖台阶"
+  },
+  "minecraft:packed_ice_brick_stairs": {
+    "en": "Packed Ice Brick Stairs",
+    "zh": "浮冰砖楼梯"
+  },
+  "minecraft:packed_ice_brick_wall": {
+    "en": "Packed Ice Brick Wall",
+    "zh": "浮冰砖墙"
+  },
+  "minecraft:packed_ice_bricks": {
+    "en": "Packed Ice Bricks",
+    "zh": "浮冰砖"
+  },
+  "minecraft:pink_concrete_slab": {
+    "en": "Pink Concrete Slab",
+    "zh": "粉红色混凝土台阶"
+  },
+  "minecraft:pink_concrete_stairs": {
+    "en": "Pink Concrete Stairs",
+    "zh": "粉红色混凝土楼梯"
+  },
+  "minecraft:pink_cushion": {
+    "en": "Pink Cushion",
+    "zh": "粉红色坐垫"
+  },
+  "minecraft:pink_wool_slab": {
+    "en": "Pink Wool Slab",
+    "zh": "粉红色羊毛台阶"
+  },
+  "minecraft:pink_wool_stairs": {
+    "en": "Pink Wool Stairs",
+    "zh": "粉红色羊毛楼梯"
+  },
+  "minecraft:polished_calcite": {
+    "en": "Polished Calcite",
+    "zh": "磨制方解石"
+  },
+  "minecraft:polished_calcite_brick_slab": {
+    "en": "Polished Calcite Brick Slab",
+    "zh": "磨制方解石砖台阶"
+  },
+  "minecraft:polished_calcite_brick_stairs": {
+    "en": "Polished Calcite Brick Stairs",
+    "zh": "磨制方解石砖楼梯"
+  },
+  "minecraft:polished_calcite_brick_wall": {
+    "en": "Polished Calcite Brick Wall",
+    "zh": "磨制方解石砖墙"
+  },
+  "minecraft:polished_calcite_bricks": {
+    "en": "Polished Calcite Bricks",
+    "zh": "磨制方解石砖"
+  },
+  "minecraft:polished_calcite_slab": {
+    "en": "Polished Calcite Slab",
+    "zh": "磨制方解石台阶"
+  },
+  "minecraft:polished_calcite_stairs": {
+    "en": "Polished Calcite Stairs",
+    "zh": "磨制方解石楼梯"
+  },
+  "minecraft:polished_calcite_wall": {
+    "en": "Polished Calcite Wall",
+    "zh": "磨制方解石墙"
+  },
+  "minecraft:polished_cinnabar": {
+    "en": "Polished Cinnabar",
+    "zh": "磨制朱砂"
+  },
+  "minecraft:polished_cinnabar_slab": {
+    "en": "Polished Cinnabar Slab",
+    "zh": "磨制朱砂台阶"
+  },
+  "minecraft:polished_cinnabar_stairs": {
+    "en": "Polished Cinnabar Stairs",
+    "zh": "磨制朱砂楼梯"
+  },
+  "minecraft:polished_cinnabar_wall": {
+    "en": "Polished Cinnabar Wall",
+    "zh": "磨制朱砂墙"
+  },
+  "minecraft:polished_sulfur": {
+    "en": "Polished Sulfur",
+    "zh": "磨制硫磺"
+  },
+  "minecraft:polished_sulfur_slab": {
+    "en": "Polished Sulfur Slab",
+    "zh": "磨制硫磺台阶"
+  },
+  "minecraft:polished_sulfur_stairs": {
+    "en": "Polished Sulfur Stairs",
+    "zh": "磨制硫磺楼梯"
+  },
+  "minecraft:polished_sulfur_wall": {
+    "en": "Polished Sulfur Wall",
+    "zh": "磨制硫磺墙"
+  },
+  "minecraft:poplar_boat": {
+    "en": "Poplar Boat",
+    "zh": "白杨船"
+  },
+  "minecraft:poplar_button": {
+    "en": "Poplar Button",
+    "zh": "白杨按钮"
+  },
+  "minecraft:poplar_chest_boat": {
+    "en": "Poplar Chest Boat",
+    "zh": "白杨运输船"
+  },
+  "minecraft:poplar_door": {
+    "en": "Poplar Door",
+    "zh": "白杨门"
+  },
+  "minecraft:poplar_fence": {
+    "en": "Poplar Fence",
+    "zh": "白杨栅栏"
+  },
+  "minecraft:poplar_fence_gate": {
+    "en": "Poplar Fence Gate",
+    "zh": "白杨栅栏门"
+  },
+  "minecraft:poplar_hanging_sign": {
+    "en": "Poplar Hanging Sign",
+    "zh": "白杨悬挂式告示牌"
+  },
+  "minecraft:poplar_log": {
+    "en": "Poplar Log",
+    "zh": "白杨原木"
+  },
+  "minecraft:poplar_planks": {
+    "en": "Poplar Planks",
+    "zh": "白杨木板"
+  },
+  "minecraft:poplar_pressure_plate": {
+    "en": "Poplar Pressure Plate",
+    "zh": "白杨压力板"
+  },
+  "minecraft:poplar_sapling": {
+    "en": "Poplar Sapling",
+    "zh": "白杨树苗"
+  },
+  "minecraft:poplar_shelf": {
+    "en": "Poplar Shelf",
+    "zh": "白杨架子"
+  },
+  "minecraft:poplar_sign": {
+    "en": "Poplar Sign",
+    "zh": "白杨告示牌"
+  },
+  "minecraft:poplar_slab": {
+    "en": "Poplar Slab",
+    "zh": "白杨台阶"
+  },
+  "minecraft:poplar_stairs": {
+    "en": "Poplar Stairs",
+    "zh": "白杨楼梯"
+  },
+  "minecraft:poplar_trapdoor": {
+    "en": "Poplar Trapdoor",
+    "zh": "白杨活板门"
+  },
+  "minecraft:poplar_wood": {
+    "en": "Poplar Wood",
+    "zh": "白杨木"
+  },
+  "minecraft:potent_sulfur": {
+    "en": "Potent Sulfur",
+    "zh": "强效硫磺"
+  },
+  "minecraft:purple_concrete_slab": {
+    "en": "Purple Concrete Slab",
+    "zh": "紫色混凝土台阶"
+  },
+  "minecraft:purple_concrete_stairs": {
+    "en": "Purple Concrete Stairs",
+    "zh": "紫色混凝土楼梯"
+  },
+  "minecraft:purple_cushion": {
+    "en": "Purple Cushion",
+    "zh": "紫色坐垫"
+  },
+  "minecraft:purple_wool_slab": {
+    "en": "Purple Wool Slab",
+    "zh": "紫色羊毛台阶"
+  },
+  "minecraft:purple_wool_stairs": {
+    "en": "Purple Wool Stairs",
+    "zh": "紫色羊毛楼梯"
+  },
+  "minecraft:red_concrete_slab": {
+    "en": "Red Concrete Slab",
+    "zh": "红色混凝土台阶"
+  },
+  "minecraft:red_concrete_stairs": {
+    "en": "Red Concrete Stairs",
+    "zh": "红色混凝土楼梯"
+  },
+  "minecraft:red_cushion": {
+    "en": "Red Cushion",
+    "zh": "红色坐垫"
+  },
+  "minecraft:red_poplar_leaves": {
+    "en": "Red Poplar Leaves",
+    "zh": "红色白杨树叶"
+  },
+  "minecraft:red_shrub": {
+    "en": "Red Shrub",
+    "zh": "红色灌木"
+  },
+  "minecraft:red_wool_slab": {
+    "en": "Red Wool Slab",
+    "zh": "红色羊毛台阶"
+  },
+  "minecraft:red_wool_stairs": {
+    "en": "Red Wool Stairs",
+    "zh": "红色羊毛楼梯"
+  },
+  "minecraft:shelf_mushroom": {
+    "en": "Shelf Mushroom",
+    "zh": "层架蘑菇"
+  },
+  "minecraft:snow_brick_slab": {
+    "en": "Snow Brick Slab",
+    "zh": "雪砖台阶"
+  },
+  "minecraft:snow_brick_stairs": {
+    "en": "Snow Brick Stairs",
+    "zh": "雪砖楼梯"
+  },
+  "minecraft:snow_brick_wall": {
+    "en": "Snow Brick Wall",
+    "zh": "雪砖墙"
+  },
+  "minecraft:snow_bricks": {
+    "en": "Snow Bricks",
+    "zh": "雪砖"
+  },
+  "minecraft:straw_bed": {
+    "en": "Straw Bed",
+    "zh": "稻草床"
+  },
+  "minecraft:stripped_poplar_log": {
+    "en": "Stripped Poplar Log",
+    "zh": "去皮白杨原木"
+  },
+  "minecraft:stripped_poplar_wood": {
+    "en": "Stripped Poplar Wood",
+    "zh": "去皮白杨木"
+  },
+  "minecraft:sulfur": {
+    "en": "Sulfur",
+    "zh": "硫磺"
+  },
+  "minecraft:sulfur_brick_slab": {
+    "en": "Sulfur Brick Slab",
+    "zh": "硫磺砖台阶"
+  },
+  "minecraft:sulfur_brick_stairs": {
+    "en": "Sulfur Brick Stairs",
+    "zh": "硫磺砖楼梯"
+  },
+  "minecraft:sulfur_brick_wall": {
+    "en": "Sulfur Brick Wall",
+    "zh": "硫磺砖墙"
+  },
+  "minecraft:sulfur_bricks": {
+    "en": "Sulfur Bricks",
+    "zh": "硫磺砖"
+  },
+  "minecraft:sulfur_cube_bucket": {
+    "en": "Sulfur Cube Bucket",
+    "zh": "硫磺方块桶"
+  },
+  "minecraft:sulfur_cube_spawn_egg": {
+    "en": "Sulfur Cube Spawn Egg",
+    "zh": "硫磺方块刷怪蛋"
+  },
+  "minecraft:sulfur_slab": {
+    "en": "Sulfur Slab",
+    "zh": "硫磺台阶"
+  },
+  "minecraft:sulfur_spike": {
+    "en": "Sulfur Spike",
+    "zh": "硫磺尖刺"
+  },
+  "minecraft:sulfur_stairs": {
+    "en": "Sulfur Stairs",
+    "zh": "硫磺楼梯"
+  },
+  "minecraft:sulfur_wall": {
+    "en": "Sulfur Wall",
+    "zh": "硫磺墙"
+  },
+  "minecraft:white_concrete_slab": {
+    "en": "White Concrete Slab",
+    "zh": "白色混凝土台阶"
+  },
+  "minecraft:white_concrete_stairs": {
+    "en": "White Concrete Stairs",
+    "zh": "白色混凝土楼梯"
+  },
+  "minecraft:white_cushion": {
+    "en": "White Cushion",
+    "zh": "白色坐垫"
+  },
+  "minecraft:white_wool_slab": {
+    "en": "White Wool Slab",
+    "zh": "白色羊毛台阶"
+  },
+  "minecraft:white_wool_stairs": {
+    "en": "White Wool Stairs",
+    "zh": "白色羊毛楼梯"
+  },
+  "minecraft:yellow_concrete_slab": {
+    "en": "Yellow Concrete Slab",
+    "zh": "黄色混凝土台阶"
+  },
+  "minecraft:yellow_concrete_stairs": {
+    "en": "Yellow Concrete Stairs",
+    "zh": "黄色混凝土楼梯"
+  },
+  "minecraft:yellow_cushion": {
+    "en": "Yellow Cushion",
+    "zh": "黄色坐垫"
+  },
+  "minecraft:yellow_poplar_leaves": {
+    "en": "Yellow Poplar Leaves",
+    "zh": "黄色白杨树叶"
+  },
+  "minecraft:yellow_wool_slab": {
+    "en": "Yellow Wool Slab",
+    "zh": "黄色羊毛台阶"
+  },
+  "minecraft:yellow_wool_stairs": {
+    "en": "Yellow Wool Stairs",
+    "zh": "黄色羊毛楼梯"
+  }
+}

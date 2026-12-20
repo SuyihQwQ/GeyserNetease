@@ -24,7 +24,7 @@ public class PyRpcPacket implements BedrockPacket {
 
     @Override
     public BedrockPacketType getPacketType() {
-        return BedrockPacketType.PY_RPC;
+        return BedrockPacketType.UNKNOWN;
     }
 
     @Override

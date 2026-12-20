@@ -21,7 +21,7 @@ public class NetEaseJsonPacket implements BedrockPacket {
 
     @Override
     public BedrockPacketType getPacketType() {
-        return BedrockPacketType.NET_EASE_JSON;
+        return BedrockPacketType.UNKNOWN;
     }
 
     @Override

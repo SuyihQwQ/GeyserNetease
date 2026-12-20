@@ -19,6 +19,7 @@ public class NeteaseSession {
     private final GeyserSession session;
     private final BedrockCodec codec;
     private final BedrockCodecHelper helper;
+    private final int protocolVersion;
     private boolean loginDeferred;
     private boolean authenticated;
     private long uid;
@@ -29,12 +30,14 @@ public class NeteaseSession {
     public NeteaseSession(GeyserSession session, int protocolVersion, BedrockCodec codec) {
         this.session = session;
         this.codec = codec;
+        this.protocolVersion = protocolVersion;
         this.helper = codec.createHelper();
         this.uid = Math.abs(System.nanoTime());
     }
 
     public GeyserSession session() { return session; }
     public BedrockCodec codec() { return codec; }
+    public int protocolVersion() { return protocolVersion; }
     public BedrockCodecHelper helper() { return helper; }
     public boolean loginDeferred() { return loginDeferred; }
     public void setLoginDeferred(boolean v) { loginDeferred = v; }
@@ -69,7 +72,7 @@ public class NeteaseSession {
         boolean[] v = new boolean[max + 1];
         for (int i = 0; i <= max; i++) {
             GeyserBedrockBlock b = bm.getDefinition(i);
-            if (b != null && b.getState() != null) { h[i] = BlockHashUtils.fnv1a32Nbt(b.getState()); v[i] = true; }
+            if (b != null && b.getState() != null) { h[i] = nc.geyserext.netease.util.NeteaseBlockFallback.hashState(b.getState()); v[i] = true; }
         }
         blockRtToHash = h;
         blockHashValid = v;

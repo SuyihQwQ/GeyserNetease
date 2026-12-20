@@ -25,7 +25,7 @@ public class ConfirmSkinPacket implements BedrockPacket {
 
     @Override
     public BedrockPacketType getPacketType() {
-        return BedrockPacketType.CONFIRM_SKIN;
+        return BedrockPacketType.UNKNOWN;
     }
 
     @Override

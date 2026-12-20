@@ -1,0 +1,36 @@
+# GeyserNetease 扩展 1.7.0（2026-12-20 构建）
+
+让网易版 Minecraft（中国版 3.10 / 基岩版 1.21.130 / 协议 898）原版客户端通过「本地联机」房间号
+直接进入 Geyser 服务器。玩家侧不需要 mod / 改包 / 插件。
+
+## 当前支持范围
+
+- **Geyser 2.12.2**（`extension.yml` 的 `api: 2.12.2`，Java 21，bedrock-codec 3.0.0.Beta15）
+- **网易 3.10 / 基岩版 1.21.130 / 协议 898**（仅 v898 codec；旧网易协议 630/686/766/819/860 适配已移除）
+- **Floodgate 2.2.x**（可选）
+- 纯 Java 内嵌开房网关：sauth / 4399 / 网易邮箱 / 手机号 / 短信登录、x19、g79、Tan、NetherNet limbo、Transfer
+
+## 近期更新
+
+- 移除旧版 Geyser / 旧网易协议 codec 适配，只保留最新版本（Geyser 2.12.2 + 网易协议 898）
+- 简化插件与网关日志：移除每玩家刷屏的配方/映射/翻译器 INFO 日志与误导性的 `TanNewGuestResponse errorCode` 输出；
+  仅在关键节点和错误时输出，详细排查统一使用 `debug-mode` / `gateway.debug`
+- 登录/凭据/房间运行失败统一重试计数与指数退避；连续失败达到 `login-failure-limit` 后关闭该账号并报错
+- 登录失败/凭据失败记为 `login_failed` → `account_error`，不当作 `room_dead`，不广播 QQ 群
+- QQ 机器人：仅对真正失效的房间发一次 `room_dead`；修复长连接空闲后离线（WebSocket 心跳看门狗、RESUME/IDENTIFY 重连、`RESUMED` 处理）
+- 修复 26.3 新增方块失败回退到石头的问题，黑曜石等原版旧方块保持自身映射
+- 未知 `LevelSoundEvent`（26.3 新音效）降级为 `UNDEFINED`，避免网易 v898 codec 序列化崩溃踢人
+- Tan 补齐 `TanEnterRoomResponse`(3) / `TanLeaveRoomResponse`(5) / `TanKickOutResponse`(6)，未知服务端包不再抛异常
+- 修复 `/geyser reload` 不重新读取扩展 `config.yml`、不重启网关的问题
+- 许可证与第三方组件声明：`LICENSE` 与上游 GeyserNetease 保持一致；新增 `THIRD_PARTY_NOTICES.md`
+- 仅保留最新 Geyser 2.12.2 与网易协议 898 的 README / 文档
+
+## 构建与验证
+
+| 组件 | 版本 | 结果 |
+|---|---|---|
+| Geyser | 2.12.2-b1342 | 按 2.12.2 API 编译通过；v898 codec 与协议栈自检通过 |
+| Floodgate | 2.2.5-SNAPSHOT | 按 Geyser 2.12.2 的 Floodgate 认证链路适配 |
+
+安装位置、配置项与完整排查见 [README](README.md) 与 [docs/GATEWAY.md](docs/GATEWAY.md)。
+许可与第三方组件见 [LICENSE](LICENSE) 与 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。

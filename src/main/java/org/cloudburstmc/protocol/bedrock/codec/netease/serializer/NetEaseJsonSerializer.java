@@ -15,6 +15,7 @@ public class NetEaseJsonSerializer implements BedrockPacketSerializer<NetEaseJso
 
     @Override
     public void deserialize(ByteBuf buffer, BedrockCodecHelper helper, NetEaseJsonPacket packet) {
-        packet.setJson(helper.readString(buffer));
+        // 0xCB 是网易双向事件通道；服务端不消费客户端事件，跳过整个载荷避免非字符串事件解码失败。
+        buffer.skipBytes(buffer.readableBytes());
     }
 }

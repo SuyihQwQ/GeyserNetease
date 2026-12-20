@@ -1,0 +1,100 @@
+
+# ==================== 插件内嵌网易开房网关 ====================
+# 网关引擎完全由扩展内的纯 Java 协议栈执行，不再需要/不再打包 Go 二进制。
+# 网关固定使用 Transfer/limbo 直连模式（玩家先在网关本地登录，再收到 TransferPacket
+# 直连 target），不再提供 PROXY Protocol/代理中转模式。
+#
+# 详细说明、Webhook 事件格式和查询接口见 docs/GATEWAY.md
+gateway:
+  # 是否启用插件内嵌网关（默认 false，填写账号并确认 EULA 后再开启）
+  enabled: false
+
+  # 必须阅读并同意 https://eula.redstone.xin/neteasegateway 后设为 true
+  accept-eula: false
+
+  # true 时输出网关详细日志（登录/Tan/信令/limbo 调试信息）
+  debug: false
+
+  # 玩家收到 TransferPacket 后直连的目标 Geyser/BDS 地址，格式 host:port
+  target: ""
+
+  # 上报给网易的房主地址；留空时与 target 相同
+  server-address: ""
+
+  # TransferPacket 下发的地址/端口；留空/0 时使用 target 的主机和端口
+  transfer-address: ""
+  transfer-port: 0
+
+  # 房间号 webhook：支持主动 POST 推送和可选的 HTTP 查询接口
+  webhook:
+    # 房间创建/变更/失效时 POST JSON 的地址；留空不推送
+    url: ""
+    # 非空时推送请求附带 X-Gateway-Secret 头
+    secret: ""
+    # 开启 HTTP 查询接口：GET /rooms 返回当前所有账号的房间号；0 表示关闭
+    http-port: 0
+    # 查询接口监听地址；默认只监听本机，公网使用请自行加防火墙/反向代理
+    http-bind: "127.0.0.1"
+    # 非空时查询接口要求 ?token= 或 X-Webhook-Secret
+    http-token: ""
+
+  # 官方 QQ 机器人（QQ 开放平台）：房间变动时向指定群公告房间号，被 @ 时回复房间号
+  qqbot:
+    # 是否启用官方 QQ 机器人
+    enabled: false
+    # QQ 开放平台应用 AppID / AppSecret
+    app-id: ""
+    client-secret: ""
+    # 接收房间号公告的群 group_openid 列表（可多个）
+    group-openids: []
+    # 房间创建/房间号变更时是否向上述群发送房间号公告
+    announce: true
+    # 公告文本模板，占位符：{account} {room_id} {room_name} {target} {host_nether_id} {status} {recreations}
+    announce-template: "【GeyserNetEase】{account} 房间号：{room_id}（{room_name}）"
+    # 房间失效（room_dead）时的公告模板；留空则回退使用 announce-template
+    announce-dead-template: "【GeyserNetEase】{account} 房间已失效，正在重新创建房间…"
+    # 机器人在群里被 @ 时是否回复当前房间号（@所有人 不回复）
+    reply-on-mention: true
+    # @机器人 回复的 Markdown 标题（第一行）
+    reply-header: "当前可用房间"
+    # @机器人 回复的 Markdown 每行模板，多账号每行一个
+    reply-template: "{account}: {room_id}"
+    # QQ 开放平台 API 地址（一般无需修改）
+    api-base: "https://api.bot.qq.com"
+    token-url: "https://api.bot.qq.com/app/getAppAccessToken"
+
+  # 多账号列表：每个启用的账号会创建一个独立房间
+  # id 必须唯一，且只能包含字母/数字/._-；其余字符会替换为 _
+  accounts:
+    - id: "account-1"
+      enabled: false
+      # 登录方式：4399 / netease-email / netease-phone / netease-sms / sauth
+      login-mode: "4399"
+      # 4399 用户名 / 网易邮箱 / 网易手机号
+      username: ""
+      # 4399 密码 / 网易密码；netease-sms 与 sauth 可留空
+      password: ""
+      # sauth 登录态 JSON；仅 login-mode=sauth 时使用
+      sauth: ""
+      # 网易登录设备指纹缓存文件；留空使用网关默认缓存
+      device-cache: ""
+      # 房间容量
+      capacity: 8
+      # 房间密码；可留空
+      room-password: ""
+      # 网易 3.10 协议参数：ProtocolID=43 / VersionString=1.21.130.0 / LevelID 留空会导致无法开始游戏
+      protocol-id: 43
+      level-id: "r6YhQdny6LU="
+      version-string: "1.21.130.0"
+      game-type: 0
+      map-id: 0
+      # 房间存活检查间隔（秒）；连续 3 次查不到会自动重建房间
+      keepalive-seconds: 25
+      # 连续登录/凭据失败达到该次数后关闭该账号并报错，不再重试（<=0 默认 8）
+      login-failure-limit: 8
+      # 登录失败后的首次重试等待秒数，之后按 2 倍指数退避
+      login-retry-base-seconds: 30
+      # 登录失败重试等待上限（秒）
+      login-retry-max-seconds: 300
+      # 可选：该账号单独使用的 webhook URL；留空使用全局 gateway.webhook.url
+      webhook-url: ""

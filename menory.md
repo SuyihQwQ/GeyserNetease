@@ -1,0 +1,71 @@
+# GeyserNetease 项目记忆（menory.md）
+
+> 本文件保存项目长期记忆（结构、运行逻辑、配置、构建与已知坑），供后续开发/排查快速进入状态。
+> 约定：本项目记忆文件名为 `menory.md`（不使用 `AGENTS.md`）。
+
+## 基线
+
+- 仓库：`SuyihQwQ/GeyserNetease`（当前同步目标）；原上游 `DHY0627/GeyserNetease`。
+- 扩展版本：`1.7.0`（`build.gradle.kts` 与 `src/main/resources/extension.yml` 保持一致）。
+- 仅支持**最新版本**：
+  - Geyser **2.12.2**（扩展 API `2.12.2`，Java 21，bedrock-codec `3.0.0.Beta15`）
+  - 网易 3.10 / 基岩版 1.21.130 / 协议 **898**（唯一 codec：`v898_netease`）
+- 旧 Geyser（2.9.x / 2.11.x）和旧网易协议 codec（630/686/766/819/860）已删除，不再维护。
+- 当前 build tag：`geyser2.12.2-netease898-20261220-latest-only`。
+
+## 构建与自检
+
+```bash
+# 编译
+./gradlew compileJava compileTestJava --offline --no-daemon
+
+# 打包 + 同步 dist
+./gradlew shadowJar --offline --no-daemon
+cp build/libs/GeyserNeteaseExtension.jar dist/GeyserNeteaseExtension.jar
+
+# 自检（无 JUnit，main 方法）
+# 先取 test runtime classpath，再拼 Geyser core/api/common：
+./gradlew -q -I /tmp/printcp.gradle printTestCp --offline --no-daemon > /tmp/testcp.txt
+# 运行：
+#   nc.geyserext.netease.protocol.NeteaseCodecSelfTest
+#   nc.geyserext.netease.config.NeteaseConfigSelfTest
+#   nc.geyserext.netease.protocol.AuthSelfTest
+#   nc.geyserext.netease.protocol.TanSelfTest
+#   nc.geyserext.netease.gateway.QqBotSelfTest
+#   nc.geyserext.netease.gateway.BlockFallbackSelfTest
+```
+
+## 核心结构
+
+- `NeteaseExtension`：入口；`onPostInit` 加载配置、注册版本化注册表回退（BLOCKS/TAGS 回退到 Geyser 2259，ITEMS 用 1.21.130 重映射）、装翻译器、启动内嵌网关、重绑 RakNet（协议 8/11）；`onPostReload` 重新读配置并重启网关。
+- `NetEaseUpstreamHandler`：网易登录流程；修正 `ServerAddress`；跳过 `ServerToClientHandshake`；构建 `rtToHash` / 方块哈希并注入 `SpoofedUpstream`；补齐 `GameVersion=1.21.130`；Floodgate 兼容。
+- `SpoofedUpstream`：StartGame 调色板改写、UpdateBlock 定义包装、实体方块元数据、物品名称/配方处理、未知音效降级。
+- `net/block` 兼容：`NeteaseBlockFallback`（黑曜石等原版旧方块保持自身映射；未知才 stone）、`NeteaseItemMappings`（runtime_item_states/creative_items/item_components/item_tags/fallback）、`NeteaseRecipeFix`。
+- `v898_netease`：唯一网易 codec；`netease/serializer` 为共享/私有包序列化器。
+- 内嵌纯 Java 网关：`gateway/`（`NeteaseGatewayManager`、`JavaGatewayAccount`、`GatewayQqBotService`、`auth/`、`tan/`、`protocol/`），已移除 Go 网关依赖。
+- 配置：`config.yml`（`only-netease-clients`、`disconnect-message`、`debug-mode`、`server-address`、`sniff`、`gateway.*`）；不再有 `text-extra-field`、`room-name`、`gateway.engine`/`gateway.binary`、`announce-cooldown-seconds`。
+
+## 关键行为约定
+
+- 账号失败：登录 / 凭据 / 房间运行失败统一计数并按 `login-retry-base-seconds` 指数退避，达到 `login-failure-limit` 后关闭账号并打 ERROR，不再重试；仅房间创建成功清零计数。
+- 失败状态：登录/凭据失败写 `room.json` 的 `status=login_failed` → 事件 `account_error`，**不算 `room_dead`，不广播 QQ**；只有真实房间失效才 `dead`/`room_dead`。
+- QQ 公告：仅 `room_alive` / `room_changed` / 真正 `room_dead`；`room_dead` 只对之前成功公告过 alive 的账号发一次；重复失败事件由网关去重。
+- QQ 连接：WebSocket 心跳看门狗（3 个心跳周期无任何网关消息则 abort 重连，先 Resume 后 Identify）；`/status` 有 `last_message_age_ms`。
+- 日志：默认 INFO 只保留启动/关键结果/失败；逐包、逐玩家、认证细节、映射统计等由 `debug-mode` 或 `gateway.debug` 打开。`TanNewGuestResponse` 的负数 `errorCode` 是已确认无害噪音，不再输出误导日志。
+- Tan 服务端包：支持 ID 3/5/6；未知 ID 不抛异常，返回 `UnknownServerPacket`。
+- 未知 `SoundEvent` 降级为 `UNDEFINED`，避免 v898 codec 序列化崩溃踢人。
+- Reload：`/geyser reload` 重新读取扩展 config.yml 并重启内嵌网关。
+
+## 已知坑与排查
+
+- `ServerAddress` 必须配置真实 `server-address`，否则 Velocity/Floodgate 场景 Java 握手 hostname 为空，静默断流。
+- 4399 登录：设置 `gateway.debug: true` 看 `[4399]` 步骤日志；`captcha=true` 表示需要验证码；`Tan 登录失败: code=3` 是 Tan 中转拒绝，不是 4399 密码错（4399 OAuth/x19 已成功）。
+- `no network path to this server was found`：NetherNet UDP 打洞失败，检查服务器 UDP 防火墙（libdatachannel 独立端口，不是 Geyser 19132/19133）和 STUN 公网映射。
+- QQ 群 `group_openid`：需 `gateway.debug: true` 后 @ 机器人看 `[QQBot] 收到群@消息 group=...`；群机器人需开启主动发言权限。
+- 仓库内 `NeteaseBedrockGateway/` 是独立历史 Go 项目，不属于本扩展，不要对它做同步/发布；目标仓库不包含它。
+
+## 发布同步
+
+- 目标仓库：`https://github.com/SuyihQwQ/GeyserNetease.git`（仅 `main` 分支；原仓库的 `2.11.3` 是旧 Geyser 分支，按要求不同步）。
+- 同步方式：rsync 工作区到目标 clone（排除 `.git`、`build`、`.gradle`、`NeteaseBedrockGateway`、`*.log`），提交并 push。
+- 许可证：`LICENSE` 与上游一致（MIT，Copyright EiluDick/ZDarkZ）；第三方组件见 `THIRD_PARTY_NOTICES.md`。

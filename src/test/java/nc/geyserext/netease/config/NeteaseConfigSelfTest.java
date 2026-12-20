@@ -1,0 +1,55 @@
+package nc.geyserext.netease.config;
+
+import com.fasterxml.jackson.databind.DeserializationFeature;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
+
+import java.io.File;
+
+/**
+ * 无 JUnit 依赖的配置自检：验证 config.yml 新字段以及旧配置缺省值。
+ */
+public final class NeteaseConfigSelfTest {
+    private static int checks;
+
+    public static void main(String[] args) throws Exception {
+        ObjectMapper mapper = new ObjectMapper(new YAMLFactory())
+            .disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES);
+
+        NeteaseConfig defaults = mapper.readValue(new File("src/main/resources/config.yml"), NeteaseConfig.class);
+        check(!defaults.onlyNeteaseClients(), "only-netease-clients default false");
+        check(!defaults.debugMode(), "debug-mode default false");
+        check("This server only accepts NetEase clients.".equals(defaults.disconnectMessage()), "disconnect-message default");
+        check(NeteaseConfig.DEFAULT_SERVER_ADDRESS.equals(defaults.serverAddress()), "server-address default placeholder");
+        check(!defaults.sniff(), "sniff default false");
+        check(defaults.gateway() != null && defaults.gateway().qqbot != null, "gateway.qqbot default block");
+        check(!defaults.gateway().qqbot.enabled, "qqbot default disabled");
+        check(defaults.gateway().qqbot.groupOpenids != null && defaults.gateway().qqbot.groupOpenids.isEmpty(),
+            "qqbot group-openids default empty");
+        check(defaults.gateway().qqbot.announce && defaults.gateway().qqbot.replyOnMention,
+            "qqbot announce/reply-on-mention default true");
+        check(defaults.gateway().qqbot.announceDeadTemplate != null
+            && !defaults.gateway().qqbot.announceDeadTemplate.isBlank(), "qqbot announce-dead-template default");
+
+        NeteaseConfig old = mapper.readValue("only-netease-clients: true\n", NeteaseConfig.class);
+        check(old.onlyNeteaseClients(), "old config only-netease-clients");
+        check(NeteaseConfig.DEFAULT_SERVER_ADDRESS.equals(old.serverAddress()), "old config server-address fallback");
+        check(!old.sniff(), "old config sniff fallback false");
+
+        NeteaseConfig custom = mapper.readValue(
+            "server-address: mc.example.org:19132\nsniff: true\ndebug-mode: true\n",
+            NeteaseConfig.class);
+        check("mc.example.org:19132".equals(custom.serverAddress()), "custom server-address");
+        check(custom.sniff(), "custom sniff");
+        check(custom.debugMode(), "custom debug-mode");
+
+        System.out.println("NeteaseConfigSelfTest OK (" + checks + " checks)");
+    }
+
+    private static void check(boolean condition, String message) {
+        checks++;
+        if (!condition) {
+            throw new AssertionError("FAILED: " + message);
+        }
+    }
+}

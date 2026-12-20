@@ -262,6 +262,8 @@ public class LoggingPacketHandler implements BedrockPacketHandler {
 
     @Override
     public PacketSignal handle(SubChunkRequestPacket packet) {
+        // 客户端开始请求区块 = 新世界已加载；跨维度重生补发以此作为“可以补发”的信号。
+        RespawnSyncTranslator.onClientWorldReady(session);
         return defaultHandler(packet);
     }
 

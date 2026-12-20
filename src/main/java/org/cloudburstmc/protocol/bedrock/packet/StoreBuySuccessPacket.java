@@ -17,7 +17,7 @@ public class StoreBuySuccessPacket implements BedrockPacket {
 
     @Override
     public BedrockPacketType getPacketType() {
-        return BedrockPacketType.STORE_BUY_SUCCESS;
+        return BedrockPacketType.UNKNOWN;
     }
 
     @Override

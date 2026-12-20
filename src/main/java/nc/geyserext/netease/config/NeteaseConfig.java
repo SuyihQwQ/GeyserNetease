@@ -7,15 +7,36 @@ package nc.geyserext.netease.config;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 
+
 public final class NeteaseConfig {
+    /** 默认占位地址；用户必须在扩展 config.yml 中改成自己的真实地址。 */
+    public static final String DEFAULT_SERVER_ADDRESS = "example.com:19132";
+
     @JsonProperty("only-netease-clients")
     private boolean onlyNeteaseClients;
     @JsonProperty("debug-mode")
     private boolean debugMode;
     @JsonProperty("disconnect-message")
     private String disconnectMessage = "This server only accepts NetEase clients.";
+    /** 修正网易客户端 ServerAddress（":0"）用的真实 host:port。 */
+    @JsonProperty("server-address")
+    private String serverAddress = DEFAULT_SERVER_ADDRESS;
+    /** 是否开启 Java 侧逐包嗅探（写入 geyser-netease-java.log）。 */
+    @JsonProperty("sniff")
+    private boolean sniff;
+    /** 插件内嵌网关（多账号开房 + 房间号 webhook + 仅 Transfer 直连模式）。 */
+    @JsonProperty("gateway")
+    private NeteaseGatewayConfig gateway = new NeteaseGatewayConfig();
 
     public boolean onlyNeteaseClients() { return onlyNeteaseClients; }
     public boolean debugMode() { return debugMode; }
     public String disconnectMessage() { return disconnectMessage; }
+    public String serverAddress() {
+        return serverAddress == null || serverAddress.isBlank()
+            ? DEFAULT_SERVER_ADDRESS : serverAddress.trim();
+    }
+    public boolean sniff() { return sniff; }
+    public NeteaseGatewayConfig gateway() {
+        return gateway != null ? gateway : new NeteaseGatewayConfig();
+    }
 }
