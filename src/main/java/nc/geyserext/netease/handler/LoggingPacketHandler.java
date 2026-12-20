@@ -5,6 +5,7 @@
 
 package nc.geyserext.netease.handler;
 
+import org.cloudburstmc.protocol.bedrock.data.PlayerActionType;
 import org.cloudburstmc.protocol.bedrock.packet.*;
 import org.cloudburstmc.protocol.common.PacketSignal;
 import nc.geyserext.netease.NeteaseExtension;
@@ -197,6 +198,9 @@ public class LoggingPacketHandler implements BedrockPacketHandler {
 
     @Override
     public PacketSignal handle(PlayerActionPacket packet) {
+        if (packet.getAction() == PlayerActionType.RESPAWN) {
+            RespawnSyncTranslator.onClientRespawnAck(session);
+        }
         return defaultHandler(packet);
     }
 

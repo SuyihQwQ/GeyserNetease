@@ -70,6 +70,7 @@ public final class RespawnSyncTranslator extends PacketTranslator<ClientboundRes
         boolean readyScheduled;
         boolean repeatScheduled;
         boolean done;
+        boolean clientAcked;
         int sends;
 
         Pending(long deadline) { this.deadline = deadline; }
@@ -160,12 +161,27 @@ public final class RespawnSyncTranslator extends PacketTranslator<ClientboundRes
         }, READY_DELAY_MS);
     }
 
+    /**
+     * 客户端回 {@code PlayerAction(RESPAWN)} 表示它已经完成重生：取消本轮的跨维度补发，
+     * 避免在客户端已经正常重生后再次发送 RespawnPacket/MovePlayer 导致重复死亡表现。
+     */
+    public static void onClientRespawnAck(GeyserSession session) {
+        Pending pending;
+        synchronized (PENDING) {
+            pending = PENDING.get(session);
+            if (pending == null || pending.done || pending.clientAcked) return;
+            pending.clientAcked = true;
+        }
+        NeteaseExtension.debug("[GeyserNetease] 客户端已确认重生，取消跨维度补发: " + session.bedrockUsername());
+        finish(session, pending);
+    }
+
     /** 按 Geyser 原版次序补发“服务端已就绪 + 重生位移”。 */
     private static void syncIfPossible(GeyserSession session) {
         Pending pending;
         synchronized (PENDING) {
             pending = PENDING.get(session);
-            if (pending == null || pending.done) return;
+            if (pending == null || pending.done || pending.clientAcked) return;
         }
 
         if (session.isClosed()) {

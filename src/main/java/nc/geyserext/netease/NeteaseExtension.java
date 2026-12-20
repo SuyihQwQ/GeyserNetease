@@ -21,6 +21,7 @@ import org.geysermc.geyser.registry.VersionedRegistry;
 import org.geysermc.geyser.network.bedrock.GameProtocol;
 import nc.geyserext.netease.util.protocol.NeteaseCodecRegistry;
 import nc.geyserext.netease.handler.KeepAliveTranslator;
+import nc.geyserext.netease.handler.DeathEventDedupTranslator;
 import nc.geyserext.netease.handler.RespawnSyncTranslator;
 import nc.geyserext.netease.handler.SpectatorRespawnTranslator;
 import nc.geyserext.netease.gateway.NeteaseGatewayManager;
@@ -32,7 +33,7 @@ import java.net.InetSocketAddress;
 public class NeteaseExtension implements Extension {
 
     /** 构建标识：用于在服务器日志中确认运行的是哪个版本。 */
-    public static final String BUILD_TAG = "geyser2.12.2-netease898-20261220-reload-broadcast";
+    public static final String BUILD_TAG = "geyser2.12.2-netease898-20261220-deathfix";
 
     public static ExtensionLogger LOG;
     public static NeteaseConfig CONFIG;
@@ -302,6 +303,7 @@ public class NeteaseExtension implements Extension {
                 org.geysermc.mcprotocollib.protocol.packet.common.clientbound.ClientboundKeepAlivePacket.class,
                 new KeepAliveTranslator());
             SpectatorRespawnTranslator.install();
+            DeathEventDedupTranslator.install();
             RespawnSyncTranslator.install();
             // 过滤引用 26.3 新增物品的配方，避免替代物品产生重复/冲突配方。
             Registries.JAVA_PACKET_TRANSLATORS.register(

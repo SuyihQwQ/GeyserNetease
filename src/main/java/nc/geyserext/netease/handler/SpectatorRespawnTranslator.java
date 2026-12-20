@@ -64,6 +64,10 @@ public final class SpectatorRespawnTranslator extends PacketTranslator<Clientbou
     private static final Set<GeyserSession> PENDING =
         Collections.synchronizedSet(Collections.newSetFromMap(new WeakHashMap<>()));
 
+    /** 本轮死亡已经向客户端转发过血量 0 的会话；重复的死亡血量包会导致死亡音效/粒子循环。 */
+    private static final Set<GeyserSession> DEATH_HEALTH_SENT =
+        Collections.synchronizedSet(Collections.newSetFromMap(new WeakHashMap<>()));
+
     /** Geyser 原版血量翻译器；为 null 表示该版本没有注册（此时只做本补丁）。 */
     private final PacketTranslator<ClientboundSetHealthPacket> delegate;
 
@@ -99,6 +103,17 @@ public final class SpectatorRespawnTranslator extends PacketTranslator<Clientbou
             && session.getGameMode() == GameMode.SPECTATOR;
 
         if (!spectatorDeath) {
+            if (packet.getHealth() <= 0.0F) {
+                // 网易客户端对重复的“血量 0”更新会反复播放死亡音效/粒子；
+                // 同一轮死亡只转发第一次，重生（血量 > 0）后恢复。
+                if (!DEATH_HEALTH_SENT.add(session)) {
+                    NeteaseExtension.debug("[GeyserNetease] 忽略重复的玩家死亡血量包: " + session.bedrockUsername());
+                    return;
+                }
+            } else {
+                DEATH_HEALTH_SENT.remove(session);
+                DeathEventDedupTranslator.onAlive(session);
+            }
             // 其余情况全部交给 Geyser 原版：血量/饥饿/属性同步、死亡界面等都保持原样。
             if (delegate != null) {
                 delegate.translate(session, packet);

@@ -11,7 +11,7 @@
   - Geyser **2.12.2**（扩展 API `2.12.2`，Java 21，bedrock-codec `3.0.0.Beta15`）
   - 网易 3.10 / 基岩版 1.21.130 / 协议 **898**（唯一 codec：`v898_netease`）
 - 旧 Geyser（2.9.x / 2.11.x）和旧网易协议 codec（630/686/766/819/860）已删除，不再维护。
-- 当前 build tag：`geyser2.12.2-netease898-20261220-reload-broadcast`（版本 1.8.0）。
+- 当前 build tag：`geyser2.12.2-netease898-20261220-deathfix`（版本 1.8.0）。
 
 ## 构建与自检
 
@@ -55,6 +55,7 @@ cp build/libs/GeyserNeteaseExtension.jar dist/GeyserNeteaseExtension.jar
 - 日志：默认 INFO 只保留启动/关键结果/失败；逐包、逐玩家、认证细节、映射统计等由 `debug-mode` 或 `gateway.debug` 打开。`TanNewGuestResponse` 的负数 `errorCode` 是已确认无害噪音，不再输出误导日志。
 - Tan 服务端包：支持 ID 3/5/6；未知 ID 不抛异常，返回 `UnknownServerPacket`。
 - 未知 `SoundEvent` 降级为 `UNDEFINED`，避免 v898 codec 序列化崩溃踢人。
+- 死亡去重：`SpectatorRespawnTranslator` 对同一轮死亡的 `SetHealth<=0` 只放行一次；`DeathEventDedupTranslator` 对本地玩家的 `LIVING_DEATH` 与 `MAKE_POOF_PARTICLES` 各只放行一次，血量恢复（重生）时 `onAlive` 重置；`RespawnSyncTranslator` 收到客户端 `PlayerAction(RESPAWN)` 后通过 `onClientRespawnAck` 取消跨维度补发，防止客户端已正常重生后再次发 Respawn/MovePlayer。
 - Reload：`/geyser reload` 重新读取扩展 config.yml 并重启内嵌网关。
 
 ## 已知坑与排查

@@ -309,6 +309,7 @@ bedrock:
 - 网易私有包：`PyRpc`(200)、`StoreBuySuccess`(202)、`NetEaseJson`(203)、`ConfirmSkin`(228)
 - 未知 `SoundEvent`（26.3 新增音效）降级为 `UNDEFINED`，避免网易 v898 codec 序列化崩溃
 - 方块/物品/标签/配方兼容：内置 1.21.130 block palette、runtime_item_states、creative_items、item_components、item_tags 与 fallback 映射
+- 死亡/重生：同一轮死亡只向客户端放行一次血量 0 与死亡事件（DEATH / DEATH_SMOKE_CLOUD），血量恢复后重置，避免死亡音效和粒子循环；客户端确认重生后取消跨维度补发
 
 参考实现：
 
@@ -353,7 +354,11 @@ bedrock:
 - 打开 `debug-mode: true`，查看是否出现 `block fallback 未命中` 日志
 - 本扩展内置 1.21.130 方块/物品表；26.3 新增方块/物品会回退为语义接近的旧方块/物品，引用它们的配方会被过滤
 
-### 7. QQ 机器人后台离线 / 群公告刷屏
+### 7. 死亡时重复播放死亡音效/粒子
+
+已对玩家死亡相关包做去重：同一轮死亡只放行第一次血量 0、`LIVING_DEATH` 与 `MAKE_POOF_PARTICLES`，重生（血量恢复）后重置；客户端回 `PlayerAction(RESPAWN)` 后不再额外补发 `RespawnPacket/MovePlayer`。打开 `debug-mode: true` 可看到 `忽略重复的玩家死亡...` / `客户端已确认重生` 日志。
+
+### 8. QQ 机器人后台离线 / 群公告刷屏
 
 - 已加 WebSocket 心跳看门狗（长时间无网关消息自动 Resume/Identify 重连）
 - 登录失败事件 `account_error` 不再广播 QQ，不重复推 `room_dead`
