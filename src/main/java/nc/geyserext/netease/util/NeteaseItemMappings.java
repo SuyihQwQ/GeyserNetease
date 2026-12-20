@@ -253,6 +253,11 @@ public final class NeteaseItemMappings {
 
         FALLBACK_JAVA_IDS.clear();
         FALLBACK_ORIGINAL_BY_MARKER.clear();
+        // Geyser 2.12 的 itemDefinitions 除原版物品外还包含自定义方块/物品/头颅（runtime id 在 26.x 原版
+        // 调色板之后递增）。这些定义必须随 ItemComponentPacket 一起下发，否则客户端不知道这些 runtime id，
+        // 自定义物品在背包/GUI 里会显示为缺失贴图（红块/屏障）。
+        Field sourceDefsField = ItemMappings.class.getDeclaredField("itemDefinitions");
+        Object sourceDefsMap = U.getObject(source, U.objectFieldOffset(sourceDefsField));
         // 直接使用 Geyser 2.10.0 的 1.21.130 creative_items 数据，而不是把 26.x 创造列表
         // 硬映射回来：1.21.130 客户端对创造物品的 damage/NBT/分组/顺序有严格要求，
         // 26.x 列表里的新物品和旧物品变体混在一起会导致搜索/点选崩溃。
@@ -407,9 +412,7 @@ public final class NeteaseItemMappings {
         // 注意：不能直接调用 ItemMappings.getItemDefinitions()——编译期 core 产物的方法签名
         // 是未 shade 的 fastutil 类型，而 Velocity 运行时 Geyser 方法签名是 shaded 类型，
         // 直接调用会抛 NoSuchMethodError。这里用 Unsafe 读字段，完全绕开方法描述符。
-        Field defsField = ItemMappings.class.getDeclaredField("itemDefinitions");
-        Object oldDefsMap = U.getObject(source, U.objectFieldOffset(defsField));
-        Class<?> mapClass = oldDefsMap != null ? oldDefsMap.getClass()
+        Class<?> mapClass = sourceDefsMap != null ? sourceDefsMap.getClass()
             : Class.forName("org.geysermc.geyser.platform.velocity.shaded.it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap");
         Object newDefsMap = mapClass.getDeclaredConstructor().newInstance();
         Method put = mapClass.getMethod("put", int.class, Object.class);
@@ -431,8 +434,16 @@ public final class NeteaseItemMappings {
 
         // 与 Geyser 2.10.0 的 ItemRegistryPopulator 一致：itemDefinitions 表包含全部
         // 1.21.130 物品（1905 个），每个 ItemDefinition 都带旧版 item_components 数据。
+        java.util.Set<Integer> oldRuntimeIds = new java.util.HashSet<>();
         for (ItemDefinition d : oldDefsByIdentifier.values()) {
             put.invoke(newDefsMap, d.getRuntimeId(), d);
+            oldRuntimeIds.add(d.getRuntimeId());
+        }
+        // 保留 Geyser 运行时注册的自定义方块/物品/头颅定义（26.x 原版调色板之后分配的 runtime id）。
+        // 这些定义不在 1.21.130 原版物品表里，但服务端插件/扩展会通过物品包下发它们；缺了就会红块/屏障。
+        int customDefs = preserveCustomDefinitions(source, sourceDefsMap, oldRuntimeIds, put, newDefsMap);
+        if (customDefs > 0) {
+            NeteaseExtension.debug("[GeyserNetease] 已保留 Geyser 自定义物品定义 " + customDefs + " 个");
         }
 
         ItemMappings copy = (ItemMappings) U.allocateInstance(ItemMappings.class);
@@ -453,6 +464,100 @@ public final class NeteaseItemMappings {
         }
         LAST_STATS = stats;
         return copy;
+    }
+
+
+    /**
+     * 把 Geyser 运行时注册的自定义物品/自定义方块物品/自定义头颅定义补进新的 itemDefinitions 表。
+     * 原版 1.21.130 定义已经占用的 runtime id 不会被覆盖。
+     */
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    private static int preserveCustomDefinitions(ItemMappings source, Object sourceDefsMap,
+                                                 java.util.Set<Integer> oldRuntimeIds,
+                                                 Method put, Object newDefsMap) {
+        int added = 0;
+        java.util.Set<Integer> seen = new java.util.HashSet<>(oldRuntimeIds);
+
+        // 1) 直接从源 itemDefinitions 里找 runtime id 超过原版范围的定义（自定义定义由 Geyser 在原版后分配）。
+        int maxVanillaId = Integer.MIN_VALUE;
+        try {
+            for (ItemMapping m : source.getItems()) {
+                if (m == null) continue;
+                String ident = m.getBedrockIdentifier();
+                ItemDefinition def = m.getBedrockDefinition();
+                if (ident != null && ident.startsWith("minecraft:") && def != null
+                        && def != ItemDefinition.AIR) {
+                    maxVanillaId = Math.max(maxVanillaId, def.getRuntimeId());
+                }
+            }
+            for (ItemDefinition d : source.getBuckets()) {
+                if (d != null && d.getRuntimeId() > maxVanillaId && d.getIdentifier().startsWith("minecraft:")) {
+                    maxVanillaId = d.getRuntimeId();
+                }
+            }
+            for (ItemDefinition d : source.getBoats()) {
+                if (d != null && d.getRuntimeId() > maxVanillaId && d.getIdentifier().startsWith("minecraft:")) {
+                    maxVanillaId = d.getRuntimeId();
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        try {
+            if (sourceDefsMap != null) {
+                Method values = sourceDefsMap.getClass().getMethod("values");
+                Object valuesObj = values.invoke(sourceDefsMap);
+                if (valuesObj instanceof Iterable<?> it) {
+                    for (Object o : it) {
+                        if (o instanceof ItemDefinition d && d != ItemDefinition.AIR
+                                && d.getRuntimeId() > maxVanillaId && seen.add(d.getRuntimeId())) {
+                            put.invoke(newDefsMap, d.getRuntimeId(), d);
+                            added++;
+                        }
+                    }
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+
+        // 2) 显式读取 customBlockItemDefinitions / customItemDefinitions，避免依赖阈值判断。
+        try {
+            Field blockDefsField = ItemMappings.class.getDeclaredField("customBlockItemDefinitions");
+            Object blockDefs = U.getObject(source, U.objectFieldOffset(blockDefsField));
+            if (blockDefs != null) {
+                Method values = blockDefs.getClass().getMethod("values");
+                Object valuesObj = values.invoke(blockDefs);
+                if (valuesObj instanceof Iterable<?> it) {
+                    for (Object o : it) {
+                        if (o instanceof ItemDefinition d && d != ItemDefinition.AIR && seen.add(d.getRuntimeId())) {
+                            put.invoke(newDefsMap, d.getRuntimeId(), d);
+                            added++;
+                        }
+                    }
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        try {
+            Field customField = ItemMapping.class.getDeclaredField("customItemDefinitions");
+            long off = U.objectFieldOffset(customField);
+            for (ItemMapping m : source.getItems()) {
+                if (m == null) continue;
+                Object multimap = U.getObject(m, off);
+                if (multimap == null) continue;
+                Object valuesObj = multimap.getClass().getMethod("values").invoke(multimap);
+                if (!(valuesObj instanceof Iterable<?> it)) continue;
+                for (Object o : it) {
+                    if (o == null) continue;
+                    Object defObj = o.getClass().getMethod("itemDefinition").invoke(o);
+                    if (defObj instanceof ItemDefinition d && d != ItemDefinition.AIR && seen.add(d.getRuntimeId())) {
+                        put.invoke(newDefsMap, d.getRuntimeId(), d);
+                        added++;
+                    }
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return added;
     }
 
     private static List<ItemDefinition> remapDefList(List<ItemDefinition> src,
