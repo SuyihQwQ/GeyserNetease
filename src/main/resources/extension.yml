@@ -2,5 +2,5 @@ id: geyser-netease
 name: GeyserNetEase
 main: nc.geyserext.netease.NeteaseExtension
 api: 2.12.2
-version: 1.8.3
+version: 1.8.4
 authors: [EiluDick/ZDarkZ]
