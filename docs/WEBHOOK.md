@@ -98,7 +98,7 @@ gateway:
 POST /your/webhook HTTP/1.1
 Host: bot.example.com
 Content-Type: application/json; charset=utf-8
-User-Agent: GeyserNetease/1.7
+User-Agent: GeyserNetease/1.8
 X-Gateway-Secret: your-secret
 
 { ... JSON 请求体 ... }

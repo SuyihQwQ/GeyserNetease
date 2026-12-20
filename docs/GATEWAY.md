@@ -200,7 +200,7 @@ extensions/geyser-netease/
 
 ```text
 Content-Type: application/json; charset=utf-8
-User-Agent: GeyserNetease/1.7
+User-Agent: GeyserNetease/1.8
 X-Gateway-Secret: <gateway.webhook.secret，非空时>
 ```
 

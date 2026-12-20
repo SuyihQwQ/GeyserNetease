@@ -82,7 +82,7 @@ final class GatewayWebhookClient {
                 HttpRequest.Builder builder = HttpRequest.newBuilder(URI.create(targetUrl))
                     .timeout(Duration.ofSeconds(8))
                     .header("Content-Type", "application/json; charset=utf-8")
-                    .header("User-Agent", "GeyserNetease/1.7")
+                    .header("User-Agent", "GeyserNetease/1.8")
                     .POST(HttpRequest.BodyPublishers.ofString(body, StandardCharsets.UTF_8));
                 if (config.secret != null && !config.secret.isBlank()) {
                     builder.header("X-Gateway-Secret", config.secret);

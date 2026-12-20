@@ -6,12 +6,12 @@
 ## 基线
 
 - 仓库：`SuyihQwQ/GeyserNetease`（当前同步目标）；原上游 `DHY0627/GeyserNetease`。
-- 扩展版本：`1.7.0`（`build.gradle.kts` 与 `src/main/resources/extension.yml` 保持一致）。
+- 扩展版本：`1.8.0`（`build.gradle.kts` 与 `src/main/resources/extension.yml` 保持一致）。
 - 仅支持**最新版本**：
   - Geyser **2.12.2**（扩展 API `2.12.2`，Java 21，bedrock-codec `3.0.0.Beta15`）
   - 网易 3.10 / 基岩版 1.21.130 / 协议 **898**（唯一 codec：`v898_netease`）
 - 旧 Geyser（2.9.x / 2.11.x）和旧网易协议 codec（630/686/766/819/860）已删除，不再维护。
-- 当前 build tag：`geyser2.12.2-netease898-20261220-shutdown-broadcast`。
+- 当前 build tag：`geyser2.12.2-netease898-20261220-shutdown-broadcast`（版本 1.8.0）。
 
 ## 构建与自检
 
