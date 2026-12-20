@@ -54,4 +54,4 @@ Apache License 2.0 全文：https://www.apache.org/licenses/LICENSE-2.0
 
 - 本文件仅用于说明依赖来源与许可，不构成法律意见。
 - 若需再分发本扩展 JAR，请保留本文件与 [LICENSE](LICENSE)，并遵守上述各组件的许可证要求（尤其是 Apache License 2.0 与 MPL-2.0）。
-- `NeteaseBedrockGateway/` 目录是历史 Go 参考实现（已不再被扩展使用），其第三方组件与许可见该目录内的 README / LICENSE 及源码头部声明。
+- 历史 Go 参考实现 NeteaseBedrockGateway 位于独立仓库 <https://github.com/DHY0627/NeteaseBedrockGateway>，不随本仓库分发；其第三方组件与许可见该仓库的 README / LICENSE 及源码头部声明。

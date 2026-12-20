@@ -388,6 +388,7 @@ GeyserNetease/
 ├── docs/                                           GATEWAY / QQBOT / WEBHOOK / 迁移记录
 ├── dist/GeyserNeteaseExtension.jar                 预编译扩展
 ├── LICENSE / THIRD_PARTY_NOTICES.md                许可证与第三方组件声明
+├── menory.md                                       项目记忆（结构 / 行为约定 / 排查 / 发布）
 └── build.gradle.kts / settings.gradle.kts / gradlew*
 ```
 
