@@ -24,6 +24,7 @@
 - 修复 `/geyser reload` 不重新读取扩展 `config.yml`、不重启网关的问题
 - 修复玩家死亡时重复播放死亡音效/粒子：对同一轮死亡的 `SetHealth(0)`、`LIVING_DEATH`、`MAKE_POOF_PARTICLES` 去重；客户端确认重生后取消跨维度补发
 - 修复 NetherNet `no network path`：Java limbo 只绑定本机 IPv4 收集 ICE 候选（优先公网地址），避免无 IPv6 路由的主机向 IPv6 发包失败；debug 日志增加 ICE URL（不含凭据）
+- 修复 QQ 机器人挂久后后台离线：心跳看门狗超时后强制释放连接等待锁并重连（不再依赖 abort 回调），增加 20 秒 Hello 握手超时与旧连接回调隔离
 - 许可证与第三方组件声明：`LICENSE` 与上游 GeyserNetease 保持一致；新增 `THIRD_PARTY_NOTICES.md`
 - 仅保留最新 Geyser 2.12.2 与网易协议 898 的 README / 文档
 

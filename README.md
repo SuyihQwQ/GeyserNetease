@@ -361,7 +361,7 @@ bedrock:
 
 ### 8. QQ 机器人后台离线 / 群公告刷屏
 
-- 已加 WebSocket 心跳看门狗（长时间无网关消息自动 Resume/Identify 重连）
+- 已加 WebSocket 心跳看门狗：长时间无网关消息时主动 abort 并**强制释放连接等待锁**，不再依赖 abort 的 onClose 回调；同时有 20 秒 Hello 握手超时，旧连接的迟到回调不会覆盖新连接；重连后自动 Resume，失效时回到 Identify
 - 登录失败事件 `account_error` 不再广播 QQ，不重复推 `room_dead`
 - 更多见 [docs/QQBOT.md](docs/QQBOT.md)
 

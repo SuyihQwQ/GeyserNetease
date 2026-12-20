@@ -70,6 +70,7 @@ final class GatewayQqBotService {
 
     private volatile Thread wsThread;
     private volatile WebSocket webSocket;
+    private volatile CountDownLatch currentClosed;
     private CompletableFuture<Void> wsSendChain = CompletableFuture.completedFuture(null);
     private volatile String sessionId = "";
     private volatile ScheduledFuture<?> heartbeatFuture;
@@ -238,21 +239,39 @@ final class GatewayQqBotService {
         String gatewayUrl = resolveGatewayUrl();
         CountDownLatch closed = new CountDownLatch(1);
         WebSocket.Listener listener = new QqBotWsListener(closed);
+        currentClosed = closed;
         WebSocket ws = http.newWebSocketBuilder()
             .connectTimeout(Duration.ofSeconds(10))
             .buildAsync(URI.create(gatewayUrl), listener)
             .get(15, TimeUnit.SECONDS);
-        this.webSocket = ws;
+        if (this.webSocket == null) {
+            this.webSocket = ws;
+        }
         synchronized (wsSendLock) {
             this.wsSendChain = CompletableFuture.completedFuture(null);
         }
         NeteaseExtension.gatewayDebug("[QQBot] WebSocket 已连接: " + gatewayUrl);
+        // 连接建立后迟迟收不到 Hello 也要强制换新连接，不能一直卡在 closed.await()。
+        ScheduledFuture<?> handshakeTimeout = heartbeatScheduler.schedule(() -> {
+            if (!connected && !stopped.get() && GatewayQqBotService.this.webSocket == ws) {
+                lastError = "WebSocket 握手超时（未收到 Hello），主动重连";
+                NeteaseExtension.warn("[QQBot] " + lastError);
+                closeWebSocket(ws);
+                closed.countDown();
+            }
+        }, 20, TimeUnit.SECONDS);
         try {
             closed.await();
         } finally {
-            connected = false;
-            cancelHeartbeat();
-            this.webSocket = null;
+            handshakeTimeout.cancel(false);
+            if (this.webSocket == ws) {
+                connected = false;
+                cancelHeartbeat();
+                this.webSocket = null;
+            }
+            if (this.currentClosed == closed) {
+                this.currentClosed = null;
+            }
         }
     }
 
@@ -266,9 +285,18 @@ final class GatewayQqBotService {
 
         @Override
         public void onOpen(WebSocket ws) {
+            // 旧连接迟到的 onOpen 不能覆盖新连接。
+            if (GatewayQqBotService.this.currentClosed != closed) {
+                try {
+                    ws.abort();
+                } catch (Throwable ignored) {
+                }
+                return;
+            }
             // onOpen 可能早于 buildAsync().get() 返回，必须在这里先把 webSocket 挂出来，
             // 否则随后到达的 Hello(op10) 里调用 sendIdentify() 时 webSocket 还是 null，Identify 会被丢弃。
             GatewayQqBotService.this.webSocket = ws;
+            lastGatewayMessageAt = System.currentTimeMillis();
             synchronized (wsSendLock) {
                 wsSendChain = CompletableFuture.completedFuture(null);
             }
@@ -277,6 +305,10 @@ final class GatewayQqBotService {
 
         @Override
         public CompletionStage<?> onText(WebSocket ws, CharSequence data, boolean last) {
+            if (GatewayQqBotService.this.webSocket != ws) {
+                ws.request(1);
+                return null;
+            }
             lastGatewayMessageAt = System.currentTimeMillis();
             synchronized (text) {
                 text.append(data);
@@ -296,14 +328,18 @@ final class GatewayQqBotService {
 
         @Override
         public CompletionStage<?> onClose(WebSocket ws, int statusCode, String reason) {
-            connected = false;
-            cancelHeartbeat();
-            lastError = "WebSocket 关闭 code=" + statusCode + " " + reason + closeHint(statusCode);
-            if (!stopped.get()) {
-                NeteaseExtension.warn("[QQBot] WebSocket 关闭 code=" + statusCode + " " + reason
-                    + closeHint(statusCode));
+            if (GatewayQqBotService.this.webSocket == ws) {
+                connected = false;
+                cancelHeartbeat();
+                lastError = "WebSocket 关闭 code=" + statusCode + " " + reason + closeHint(statusCode);
+                if (!stopped.get()) {
+                    NeteaseExtension.warn("[QQBot] WebSocket 关闭 code=" + statusCode + " " + reason
+                        + closeHint(statusCode));
+                } else {
+                    NeteaseExtension.gatewayDebug("[QQBot] WebSocket 关闭 code=" + statusCode + " " + reason);
+                }
             } else {
-                NeteaseExtension.gatewayDebug("[QQBot] WebSocket 关闭 code=" + statusCode + " " + reason);
+                NeteaseExtension.gatewayDebug("[QQBot] 旧连接关闭 code=" + statusCode + " " + reason);
             }
             closed.countDown();
             return null;
@@ -311,12 +347,17 @@ final class GatewayQqBotService {
 
         @Override
         public void onError(WebSocket ws, Throwable error) {
-            connected = false;
-            lastError = message(error);
-            if (!stopped.get()) {
-                NeteaseExtension.warn("[QQBot] WebSocket 错误: " + error);
+            if (GatewayQqBotService.this.webSocket == ws) {
+                connected = false;
+                cancelHeartbeat();
+                lastError = message(error);
+                if (!stopped.get()) {
+                    NeteaseExtension.warn("[QQBot] WebSocket 错误: " + error);
+                } else {
+                    NeteaseExtension.gatewayDebug("[QQBot] WebSocket 错误: " + error);
+                }
             } else {
-                NeteaseExtension.gatewayDebug("[QQBot] WebSocket 错误: " + error);
+                NeteaseExtension.gatewayDebug("[QQBot] 旧连接错误: " + error);
             }
             closed.countDown();
         }
@@ -434,12 +475,20 @@ final class GatewayQqBotService {
         if (last > 0 && now - last > limit) {
             lastError = "WebSocket 心跳超时（" + (now - last) + "ms 无消息），主动重连";
             NeteaseExtension.warn("[QQBot] " + lastError);
+            connected = false;
+            cancelHeartbeat();
             WebSocket ws = webSocket;
             if (ws != null) {
                 try {
                     ws.abort();
                 } catch (Throwable ignored) {
                 }
+            }
+            // Java HttpClient 的半开连接 abort 后不一定回调 onClose/onError；
+            // 这里主动释放等待中的 connectOnce，保证 websocketLoop 一定进入下一轮重连。
+            CountDownLatch latch = currentClosed;
+            if (latch != null) {
+                latch.countDown();
             }
         }
     }
@@ -453,7 +502,15 @@ final class GatewayQqBotService {
     }
 
     private void closeWebSocket() {
-        WebSocket ws = webSocket;
+        closeWebSocket(webSocket);
+        // 与看门狗一致：不依赖 abort 的 onClose 回调，确保 connectOnce 能立刻退出并重连。
+        CountDownLatch latch = currentClosed;
+        if (latch != null) {
+            latch.countDown();
+        }
+    }
+
+    private static void closeWebSocket(WebSocket ws) {
         if (ws != null) {
             try {
                 ws.abort();

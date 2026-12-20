@@ -190,8 +190,10 @@ reply-template: "{account}: {room_id}"
 ```
 
 WebSocket 心跳看门狗：每收到一次网关报文（含 op 11 Heartbeat ACK）刷新 last_message_age_ms；
-若超过 3 个心跳周期没有任何网关报文，扩展会主动 abort 并重连（Resume → 失败后 Identify），
-避免长时间挂机后“后台显示离线”。`/status` 的 `qqbot.last_message_age_ms` 可看最近一次网关消息距今毫秒数。
+若超过 3 个心跳周期没有任何网关报文，扩展会主动 abort，并**主动释放 connectOnce 的等待锁**强制进入下一轮重连
+（不依赖 Java HttpClient 在 abort 后是否回调 onClose/onError）；连接建立后 20 秒内未收到 Hello 也会强制重连；
+旧连接迟到的 onOpen/onText/onClose/onError 会被忽略，不会覆盖新连接状态。重连先 Resume，会话失效（op 9）后清空 session 回到 Identify。
+`/status` 的 `qqbot.last_message_age_ms` 可看最近一次网关消息距今毫秒数。
 
 `/status` 中新增：
 
