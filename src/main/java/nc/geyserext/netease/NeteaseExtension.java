@@ -21,6 +21,7 @@ import org.geysermc.geyser.registry.VersionedRegistry;
 import org.geysermc.geyser.network.bedrock.GameProtocol;
 import nc.geyserext.netease.util.protocol.NeteaseCodecRegistry;
 import nc.geyserext.netease.handler.KeepAliveTranslator;
+import nc.geyserext.netease.handler.ClientTypeMarkerTranslator;
 import nc.geyserext.netease.handler.DeathEventDedupTranslator;
 import nc.geyserext.netease.handler.RespawnSyncTranslator;
 import nc.geyserext.netease.handler.SpectatorRespawnTranslator;
@@ -33,7 +34,7 @@ import java.net.InetSocketAddress;
 public class NeteaseExtension implements Extension {
 
     /** 构建标识：用于在服务器日志中确认运行的是哪个版本。 */
-    public static final String BUILD_TAG = "geyser2.12.2-netease898-20261220-customitemdefs";
+    public static final String BUILD_TAG = "geyser2.12.2-netease898-20261220-hzl-client-type";
 
     public static ExtensionLogger LOG;
     public static NeteaseConfig CONFIG;
@@ -312,6 +313,11 @@ public class NeteaseExtension implements Extension {
             Registries.JAVA_PACKET_TRANSLATORS.register(
                 org.geysermc.mcprotocollib.protocol.packet.ingame.clientbound.ClientboundUpdateRecipesPacket.class,
                 new NeteaseRecipeFilter.UpdateRecipes());
+            // 登录完成时在配置阶段向代理插件（HZL）标记网易基岩客户端；
+            // 包装器内部委托 Geyser 默认翻译器，/geyser reload 重复注册只会覆盖为同类包装器。
+            Registries.JAVA_PACKET_TRANSLATORS.register(
+                org.geysermc.mcprotocollib.protocol.packet.login.clientbound.ClientboundLoginFinishedPacket.class,
+                new ClientTypeMarkerTranslator());
         } catch (Throwable e) {
             error("Failed to install NetEase packet translators", e);
         }
