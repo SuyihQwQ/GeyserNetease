@@ -139,14 +139,14 @@ reply-template: "{account}: {room_id}"
 |---|---|---|
 | `room_alive` | ✅ | 房间首次创建成功；或从失效状态恢复 |
 | `room_changed` | ✅ | 房间号变化（重建后拿到新房间号） |
-| `room_dead` | ✅ | 真正有房间失效时公告；使用 `announce-dead-template`（原 `room_id` 为 0）。代理/服务器关闭时也会对仍存活的房间广播一次 |
+| `room_dead` | ✅ | 真正有房间失效时公告；使用 `announce-dead-template`（原 `room_id` 为 0）。代理/服务器关闭或 `/geyser reload` 时也会对仍存活的房间广播一次 |
 | `account_error` | ❌ | 登录/凭据失败（`login_failed`）或其他账号异常，**不广播到 QQ 群** |
 | `room_update` | ❌ | 不公告（房间号未变） |
 
 - `room_dead` 只在“此前成功公告过存活房间”的账号真正失效时公告一次（使用 `announce-dead-template`）；
   登录失败重试、启动时第一次读到的旧 `room_dead` 都不广播。
-- 代理/服务器关闭时会先为仍存活的房间发送 `room_dead` 并等待 QQ 发送队列 flush，再停止机器人；
-  `/geyser reload` 只重启网关，不广播 `room_dead`。
+- 代理/服务器关闭或 `/geyser reload` 时，会先为仍存活的房间发送 `room_dead` 并等待 QQ 发送队列 flush，再停止机器人；
+  重载后新房间创建成功会再发送一条 `room_alive`。
 - 登录/凭据失败会被记录为 `account_error`，尝试次数与退避见账号配置的
   `login-failure-limit` / `login-retry-base-seconds` / `login-retry-max-seconds`。
 - 多个群会依次发送；发送是异步的，不阻塞房间轮询。

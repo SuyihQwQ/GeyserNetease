@@ -119,16 +119,11 @@ public final class NeteaseGatewayManager {
         logStartupSummary();
     }
 
+    /**
+     * 代理关闭或 `/geyser reload` 重启网关时调用：先对仍存活的房间广播 room_dead，
+     * 并把待发送的 Webhook / QQ 队列 flush 完，再停止账号与各服务。
+     */
     public void stop() {
-        stop(true);
-    }
-
-    /** `/geyser reload` 重启网关时使用：关闭旧房间但不广播 room_dead。 */
-    public void stopForReload() {
-        stop(false);
-    }
-
-    private void stop(boolean announceRoomClose) {
         if (!stopped.compareAndSet(false, true)) return;
         try {
             scheduler.shutdownNow();
@@ -136,9 +131,7 @@ public final class NeteaseGatewayManager {
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         }
-        if (announceRoomClose) {
-            broadcastShutdownRooms();
-        }
+        broadcastShutdownRooms();
         for (JavaGatewayAccount account : javaAccounts.values()) {
             account.stop();
         }
@@ -163,7 +156,7 @@ public final class NeteaseGatewayManager {
     }
 
     /**
-     * 代理关闭时：对当前仍存活的所有账号广播一次 room_dead（Webhook + QQ 群），
+     * 代理关闭 / `/geyser reload` 时：对当前仍存活的所有账号广播一次 room_dead（Webhook + QQ 群），
      * 并把内存快照和 room.json 标记为已关闭。登录/凭据失败重试中的账号没有有效房间，不广播。
      */
     private void broadcastShutdownRooms() {

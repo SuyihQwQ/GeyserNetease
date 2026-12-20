@@ -157,7 +157,7 @@ extensions/geyser-netease/
 - 每个账号对应一个独立 Java 运行时和独立房间，可同时在线。
 - 插件每 2 秒读取一次 `room.json`，房间号或状态变化时更新状态并推送 Webhook。
 - 房间断开/失效后自动重建；插件停止时会优雅结束所有账号运行时。
-- **代理/服务器关闭时**：管理器会先对仍存活的房间广播 `room_dead`（Webhook + QQ 群，QQ 复用 `announce-dead-template`），等待发送队列 flush 后再停止账号、QQ 机器人与 Webhook；`/geyser reload` 重启网关不广播。
+- **代理/服务器关闭或 `/geyser reload` 时**：管理器会先对仍存活的房间广播 `room_dead`（Webhook + QQ 群，QQ 复用 `announce-dead-template`），等待发送队列 flush 后再停止账号、QQ 机器人与 Webhook；随后重新创建房间并广播新的 `room_alive`。
 - `config.yml` 内含账号明文密码，请限制扩展目录访问权限。
 
 ---
@@ -318,7 +318,7 @@ curl http://127.0.0.1:8765/status
 | `/rooms` 访问 401 | 检查 `http-token`，使用 `?token=` 或 `X-Webhook-Secret` |
 | 玩家加入房间后没有 Transfer | 检查网关日志中的 limbo/status=4/Transfer 日志；确认目标 Geyser 已装本扩展且 `target` 对玩家可达 |
 | 多账号只想启用部分 | 把对应账号的 `enabled` 设为 `false`；`id` 必须唯一 |
-| 代理关闭时群里没有“房间已关闭” | 确认 QQ 公告已开启、该账号此前成功公告过存活房间；关闭时先 flush QQ/Webhook 队列再停止。`/geyser reload` 不广播，只有真正关闭代理/服务器才广播 |
+| 代理关闭或 `/geyser reload` 时群里没有“房间已关闭” | 确认 QQ 公告已开启、该账号此前成功公告过存活房间；关闭/重载时会先 flush QQ/Webhook 队列再停止。重载完成后新房间会再发 `room_alive` |
 
 更多日志排查可临时设置 `gateway.debug: true`（输出较详细，排查完建议关闭）。
 

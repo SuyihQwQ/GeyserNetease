@@ -466,7 +466,7 @@ final class JavaGatewayAccount {
         long oldRoom = roomId;
         roomId = 0;
         if (stopped.get()) {
-            // 代理关闭/网关停止：保留房间已关闭状态，不再安排重建。
+            // 代理关闭 / /geyser reload 停止运行时：保留房间已关闭状态，不再安排重建。
             persistRoom("dead");
             NeteaseExtension.gatewayDebug("[JavaGateway/" + id + "] 房间 " + oldRoom + " 已随代理关闭");
             return;

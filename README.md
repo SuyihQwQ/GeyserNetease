@@ -65,9 +65,9 @@
 
 | 项 | 值 |
 |---|---|
-| 文件大小 | 3,629,306 字节（3544 KB） |
-| 构建时间 | 2026-12-20 12:55:39 |
-| SHA256 | `5a3aaea370ccc9b93aa27fc6cb1b23722b30f56fff6966640bf9fde2a567cba4` |
+| 文件大小 | 3,629,204 字节（3544 KB） |
+| 构建时间 | 2026-12-20 13:18:01 |
+| SHA256 | `3309b4abe84b345f516b3058ffc211d6f248f4399d0945981a3b157c7af4d1d3` |
 | 适配 Geyser | 2.12.2（扩展 API 2.12.2） |
 | 适配网易 | 3.10.x（1.21.130 / 协议 898，仅 v898） |
 | 扩展版本 | 1.8.0 |
@@ -243,7 +243,7 @@ gateway:
 - 连续失败（登录 / 凭据 / 房间运行）达到 `login-failure-limit` 后该账号会**关闭并报错**，不再无限重试；重试间隔按 `login-retry-base-seconds` 起指数退避。
 - 登录/凭据失败记为 `login_failed`，事件为 `account_error`，**不会当作 room_dead 推向 QQ 群**。
 - QQ 机器人只在房间创建/变更（`room_alive` / `room_changed`）和真正 `room_dead` 时公告；同一轮失败不会重复刷群；长时间无网关消息时心跳看门狗会自动重连。
-- **代理关闭时**：仍存活的所有房间会先向 Webhook 与 QQ 群广播一次 `room_dead`（复用 `announce-dead-template`），再停止网关；`/geyser reload` 重启网关不广播。
+- **代理关闭 / `/geyser reload` 时**：仍存活的所有房间会先向 Webhook 与 QQ 群广播一次 `room_dead`（复用 `announce-dead-template`），再停止旧网关、重新创建房间。
 - `room-name` 已移除：网易端无法可靠修改房间名，固定使用客户端内置标题「来和我一起玩吧！」。
 
 完整字段、HTTP 接口、Webhook/QQ 机器人和状态诊断见：

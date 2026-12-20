@@ -32,7 +32,7 @@ import java.net.InetSocketAddress;
 public class NeteaseExtension implements Extension {
 
     /** 构建标识：用于在服务器日志中确认运行的是哪个版本。 */
-    public static final String BUILD_TAG = "geyser2.12.2-netease898-20261220-shutdown-broadcast";
+    public static final String BUILD_TAG = "geyser2.12.2-netease898-20261220-reload-broadcast";
 
     public static ExtensionLogger LOG;
     public static NeteaseConfig CONFIG;
@@ -274,11 +274,12 @@ public class NeteaseExtension implements Extension {
     @Subscribe
     public void onPostReload(GeyserPostReloadEvent event) {
         try {
-            // /geyser reload 时重新读取扩展 config.yml，并重启内嵌网关使新设置生效。
+            // /geyser reload 时重新读取扩展 config.yml，并重启内嵌网关使新设置生效；
+            // 重启前会对仍存活的房间广播 room_dead（与代理关闭一致）。
             NeteaseConfig reloaded = NeteaseConfigLoader.load(this, NeteaseExtension.class);
             if (reloaded != null) CONFIG = reloaded;
             if (gatewayManager != null) {
-                gatewayManager.stopForReload();
+                gatewayManager.stop();
                 gatewayManager = null;
             }
             startGateway();

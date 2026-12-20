@@ -11,7 +11,7 @@
   - Geyser **2.12.2**（扩展 API `2.12.2`，Java 21，bedrock-codec `3.0.0.Beta15`）
   - 网易 3.10 / 基岩版 1.21.130 / 协议 **898**（唯一 codec：`v898_netease`）
 - 旧 Geyser（2.9.x / 2.11.x）和旧网易协议 codec（630/686/766/819/860）已删除，不再维护。
-- 当前 build tag：`geyser2.12.2-netease898-20261220-shutdown-broadcast`（版本 1.8.0）。
+- 当前 build tag：`geyser2.12.2-netease898-20261220-reload-broadcast`（版本 1.8.0）。
 
 ## 构建与自检
 
@@ -51,7 +51,7 @@ cp build/libs/GeyserNeteaseExtension.jar dist/GeyserNeteaseExtension.jar
 - 失败状态：登录/凭据失败写 `room.json` 的 `status=login_failed` → 事件 `account_error`，**不算 `room_dead`，不广播 QQ**；只有真实房间失效才 `dead`/`room_dead`。
 - QQ 公告：仅 `room_alive` / `room_changed` / 真正 `room_dead`；`room_dead` 只对之前成功公告过 alive 的账号发一次；重复失败事件由网关去重。
 - QQ 连接：WebSocket 心跳看门狗（3 个心跳周期无任何网关消息则 abort 重连，先 Resume 后 Identify）；`/status` 有 `last_message_age_ms`。
-- 代理关闭广播：`NeteaseGatewayManager.stop()`（`onShutdown` / JVM shutdown hook）在停止账号前，对仍存活房间生成 `room_dead`（room_id=0）推 Webhook 并调 `qqBot.onRoomEvent("room_dead")`（复用 `announce-dead-template`），随后 `flush` 队列再停 Webhook/QQ；`stopForReload()` 用于 `/geyser reload`，不广播。`JavaGatewayAccount.stop` 在 `stopped` 时只持久化 dead，不再安排重建。
+- 代理关闭/重载广播：`NeteaseGatewayManager.stop()`（`onShutdown`、JVM shutdown hook、`onPostReload` 的 `/geyser reload`）在停止账号前，对仍存活房间生成 `room_dead`（room_id=0）推 Webhook 并调 `qqBot.onRoomEvent("room_dead")`（复用 `announce-dead-template`），随后 `flush` 队列再停 Webhook/QQ。`JavaGatewayAccount.stop` 在 `stopped` 时只持久化 dead，不再安排重建。`/geyser reload` 重载完成后新房间会正常广播 `room_alive`。
 - 日志：默认 INFO 只保留启动/关键结果/失败；逐包、逐玩家、认证细节、映射统计等由 `debug-mode` 或 `gateway.debug` 打开。`TanNewGuestResponse` 的负数 `errorCode` 是已确认无害噪音，不再输出误导日志。
 - Tan 服务端包：支持 ID 3/5/6；未知 ID 不抛异常，返回 `UnknownServerPacket`。
 - 未知 `SoundEvent` 降级为 `UNDEFINED`，避免 v898 codec 序列化崩溃踢人。
