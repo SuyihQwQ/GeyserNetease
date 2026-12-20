@@ -18,6 +18,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
@@ -105,6 +106,21 @@ final class GatewayWebhookClient {
                     + "，耗时 " + costMs + "ms，" + safeUrl(targetUrl) + "）: " + t);
             }
         });
+    }
+
+    /** 等待已排队的 Webhook 推送完成（用于代理关闭时的 room_dead 广播）。 */
+    void flush(long timeoutMs) {
+        CountDownLatch latch = new CountDownLatch(1);
+        try {
+            executor.execute(latch::countDown);
+        } catch (Throwable t) {
+            return;
+        }
+        try {
+            latch.await(timeoutMs, TimeUnit.MILLISECONDS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
     }
 
     void close() {

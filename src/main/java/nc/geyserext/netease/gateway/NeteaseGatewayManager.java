@@ -120,25 +120,68 @@ public final class NeteaseGatewayManager {
     }
 
     public void stop() {
+        stop(true);
+    }
+
+    /** `/geyser reload` 重启网关时使用：关闭旧房间但不广播 room_dead。 */
+    public void stopForReload() {
+        stop(false);
+    }
+
+    private void stop(boolean announceRoomClose) {
         if (!stopped.compareAndSet(false, true)) return;
-        if (httpServer != null) {
-            httpServer.stop();
-            httpServer = null;
+        try {
+            scheduler.shutdownNow();
+            scheduler.awaitTermination(1, TimeUnit.SECONDS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
         }
-        scheduler.shutdownNow();
-        if (webhookClient != null) {
-            webhookClient.close();
-            webhookClient = null;
-        }
-        if (qqBot != null) {
-            qqBot.stop();
-            qqBot = null;
+        if (announceRoomClose) {
+            broadcastShutdownRooms();
         }
         for (JavaGatewayAccount account : javaAccounts.values()) {
             account.stop();
         }
+        // 先把关闭公告发完，再停 Webhook / QQ 机器人，否则排队的 room_dead 会被 shutdownNow 丢掉。
+        if (webhookClient != null) {
+            webhookClient.flush(5_000L);
+            webhookClient.close();
+            webhookClient = null;
+        }
+        if (qqBot != null) {
+            qqBot.flush(8_000L);
+            qqBot.stop();
+            qqBot = null;
+        }
+        if (httpServer != null) {
+            httpServer.stop();
+            httpServer = null;
+        }
         if (started.get()) {
             NeteaseExtension.gatewayDebug("[GeyserNetease] 内嵌网关已停止");
+        }
+    }
+
+    /**
+     * 代理关闭时：对当前仍存活的所有账号广播一次 room_dead（Webhook + QQ 群），
+     * 并把内存快照和 room.json 标记为已关闭。登录/凭据失败重试中的账号没有有效房间，不广播。
+     */
+    private void broadcastShutdownRooms() {
+        for (JavaGatewayAccount account : javaAccounts.values()) {
+            GatewayRoomState snap = account.snapshotState();
+            if (snap.roomId() <= 0) continue;
+            GatewayRoomState dead = new GatewayRoomState(snap.account(), 0, snap.roomName(), snap.target(),
+                snap.hostNetherId(), "dead", snap.recreations(), Instant.now().toString());
+            rooms.put(account.id, dead);
+            lastEvents.put(account.id, "room_dead");
+            NeteaseExtension.info("[GeyserNetease] 代理关闭，房间 " + snap.roomId()
+                + " 已关闭（" + account.id + "）");
+            if (webhookClient != null) {
+                webhookClient.push(account.id, account.account.webhookUrl, dead, "room_dead");
+            }
+            if (qqBot != null) {
+                qqBot.onRoomEvent("room_dead", dead);
+            }
         }
     }
 

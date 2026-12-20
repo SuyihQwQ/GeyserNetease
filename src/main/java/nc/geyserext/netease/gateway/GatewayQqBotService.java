@@ -140,6 +140,21 @@ final class GatewayQqBotService {
             + "，公告群=" + groupOpenids().size() + "）");
     }
 
+    /** 等待已排队的群消息发送完成（用于代理关闭时的 room_dead 广播）。 */
+    void flush(long timeoutMs) {
+        CountDownLatch latch = new CountDownLatch(1);
+        try {
+            sender.execute(latch::countDown);
+        } catch (Throwable t) {
+            return;
+        }
+        try {
+            latch.await(timeoutMs, TimeUnit.MILLISECONDS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+    }
+
     void stop() {
         if (!stopped.compareAndSet(false, true)) return;
         try {

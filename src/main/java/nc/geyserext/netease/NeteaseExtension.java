@@ -32,7 +32,7 @@ import java.net.InetSocketAddress;
 public class NeteaseExtension implements Extension {
 
     /** 构建标识：用于在服务器日志中确认运行的是哪个版本。 */
-    public static final String BUILD_TAG = "geyser2.12.2-netease898-20261220-latest-only";
+    public static final String BUILD_TAG = "geyser2.12.2-netease898-20261220-shutdown-broadcast";
 
     public static ExtensionLogger LOG;
     public static NeteaseConfig CONFIG;
@@ -278,7 +278,7 @@ public class NeteaseExtension implements Extension {
             NeteaseConfig reloaded = NeteaseConfigLoader.load(this, NeteaseExtension.class);
             if (reloaded != null) CONFIG = reloaded;
             if (gatewayManager != null) {
-                gatewayManager.stop();
+                gatewayManager.stopForReload();
                 gatewayManager = null;
             }
             startGateway();

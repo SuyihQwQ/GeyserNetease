@@ -123,6 +123,14 @@ final class JavaGatewayAccount {
         return disabled;
     }
 
+    /** 当前账号房间快照；代理关闭时用于生成 room_dead 广播。 */
+    GatewayRoomState snapshotState() {
+        long rid = roomId;
+        return new GatewayRoomState(id, rid, DEFAULT_ROOM_NAME,
+            global.target == null ? "" : global.target.trim(), netherId,
+            rid > 0 ? "alive" : "dead", recreations, Instant.now().toString());
+    }
+
     void start() {
         if (thread != null && thread.isAlive()) return;
         stopped.set(false);
@@ -457,6 +465,12 @@ final class JavaGatewayAccount {
         closeRoomResources();
         long oldRoom = roomId;
         roomId = 0;
+        if (stopped.get()) {
+            // 代理关闭/网关停止：保留房间已关闭状态，不再安排重建。
+            persistRoom("dead");
+            NeteaseExtension.gatewayDebug("[JavaGateway/" + id + "] 房间 " + oldRoom + " 已随代理关闭");
+            return;
+        }
         recreations++;
         persistRoom("dead");
         NeteaseExtension.warn("[JavaGateway/" + id + "] 房间 " + oldRoom + " 失效，准备重建");
