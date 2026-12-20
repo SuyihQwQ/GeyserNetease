@@ -310,6 +310,7 @@ bedrock:
 - 未知 `SoundEvent`（26.3 新增音效）降级为 `UNDEFINED`，避免网易 v898 codec 序列化崩溃
 - 方块/物品/标签/配方兼容：内置 1.21.130 block palette、runtime_item_states、creative_items、item_components、item_tags 与 fallback 映射
 - 死亡/重生：同一轮死亡只向客户端放行一次血量 0 与死亡事件（DEATH / DEATH_SMOKE_CLOUD），血量恢复后重置，避免死亡音效和粒子循环；客户端确认重生后取消跨维度补发
+- 网关 limbo ICE：绑定本机 IPv4（优先公网地址）只收集 IPv4 候选，解决无 IPv6 路由主机上 `juice` 向 IPv6 发包失败、NetherNet 报 `no network path`
 
 参考实现：
 
@@ -330,7 +331,7 @@ bedrock:
 检查：
 - `server-address` 是否真实可达；
 - 网关账号是否登录/建房成功；
-- 若日志出现 `no network path to this server was found`，是 NetherNet UDP 打洞/防火墙问题：放行服务器 UDP 端口（libdatachannel 使用独立 UDP 端口，不是 Geyser 的 19132/19133），并确认启动日志中的 STUN 已映射到公网地址；
+- 若日志出现 `no network path to this server was found`，是 NetherNet UDP 打洞/防火墙问题：放行服务器 UDP 端口（Java limbo 的 libdatachannel 使用独立 UDP 端口，不是 Geyser 的 19132/19133），并确认启动日志中的 STUN 已映射到公网地址。网关 limbo 现已只绑定 IPv4 收集 ICE 候选，避免主机没有 IPv6 默认路由时 `juice: Send failed, errno=101` 导致无可用路径；
 - 4399 账号若登录受限，见 [docs/GATEWAY.md 的 4399 排查](docs/GATEWAY.md#4399-登录失败排查)。
 
 ### 3. 国际版玩家进不来

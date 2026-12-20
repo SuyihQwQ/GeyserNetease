@@ -317,6 +317,7 @@ curl http://127.0.0.1:8765/status
 | Webhook 没收到 | 检查 `gateway.webhook.url`、网络可达性、日志中的 HTTP 状态码/推送失败信息 |
 | `/rooms` 访问 401 | 检查 `http-token`，使用 `?token=` 或 `X-Webhook-Secret` |
 | 玩家加入房间后没有 Transfer | 检查网关日志中的 limbo/status=4/Transfer 日志；确认目标 Geyser 已装本扩展且 `target` 对玩家可达 |
+| 日志出现 `no network path to this server was found` / `juice: Send failed, errno=101` | Java limbo 已只绑定 IPv4 候选；放行服务器 UDP（limbo 使用独立随机端口，不是 19132/19133），开启 `gateway.debug: true` 查看 `ICE URL` 与 `ICE 仅使用 IPv4 绑定地址` 日志；确认主机可访问网易 TURN/STUN 服务器 |
 | 多账号只想启用部分 | 把对应账号的 `enabled` 设为 `false`；`id` 必须唯一 |
 | 代理关闭或 `/geyser reload` 时群里没有“房间已关闭” | 确认 QQ 公告已开启、该账号此前成功公告过存活房间；关闭/重载时会先 flush QQ/Webhook 队列再停止。重载完成后新房间会再发 `room_alive` |
 

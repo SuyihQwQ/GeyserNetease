@@ -84,6 +84,20 @@ public final class NetEaseNetherNetSignaling implements NetherNetServerSignaling
         NeteaseExtension.gatewayDebug("[GeyserNetease] 网易信令已连接 server=" + signalingServerAddress
             + " ICE 服务器数=" + newClient.iceServers().size() + " localNetworkId="
             + Long.toUnsignedString(localNetworkId) + " g79Uid=" + g79UserUid);
+        if (!newClient.iceServers().isEmpty()) {
+            StringBuilder urls = new StringBuilder();
+            for (IceServerInfo server : newClient.iceServers()) {
+                if (server.urls() != null) {
+                    for (String url : server.urls()) {
+                        if (url == null || url.isBlank()) continue;
+                        if (urls.length() > 0) urls.append(", ");
+                        // 不打印 TURN 用户名/密码，只打印服务器 URL。
+                        urls.append(url.replaceAll("(?i)([?&](?:username|password|credential)=)[^&]*", "$1***"));
+                    }
+                }
+            }
+            NeteaseExtension.gatewayDebug("[GeyserNetease] ICE URL: " + urls);
+        }
     }
 
     @Override

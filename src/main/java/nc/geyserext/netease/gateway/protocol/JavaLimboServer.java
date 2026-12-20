@@ -28,7 +28,11 @@ import org.cloudburstmc.protocol.bedrock.netty.initializer.BedrockServerInitiali
 import org.geysermc.geyser.network.bedrock.nethernet.NetherNetPeer;
 import org.geysermc.geyser.network.bedrock.nethernet.codec.NetherNetFrameCodec;
 
+import java.net.InetAddress;
 import java.net.InetSocketAddress;
+import java.net.NetworkInterface;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.TimeUnit;
 
 /**
@@ -67,10 +71,67 @@ public final class JavaLimboServer {
             .option(NetherChannelOption.NETHER_SERVER_PROXY_PROTOCOL, IpRangeSet.empty())
             .option(NetherChannelOption.NETHER_SERVER_PREFER_PROXIED_ADDRESS, false)
             .childHandler(new LimboInitializer());
+        // Go 版网关默认只收集 UDP4 候选，避免主机没有 IPv6 默认路由时 juice 向 IPv6 地址发包报
+        // "Send failed, errno=101"，最终 ICE 找不到可用路径。libdatachannel 没有 networkTypes 选项，
+        // 这里绑定本机 IPv4 地址，等价于只使用 IPv4 ICE 候选。
+        InetAddress iceBind = pickLocalIpv4(target);
+        if (iceBind != null) {
+            bootstrap.option(NetherChannelOption.NETHER_SERVER_ICE_ADDRESS, new InetSocketAddress(iceBind, 0));
+            NeteaseExtension.gatewayDebug("[JavaLimbo] ICE 仅使用 IPv4 绑定地址 " + iceBind.getHostAddress());
+        }
         serverChannel = bootstrap.bind(new InetSocketAddress("0.0.0.0", 0))
             .sync().channel();
         NeteaseExtension.gatewayDebug("[JavaLimbo] 纯 Java NetherNet limbo 服务端已启动（信令 NetworkID="
             + signaling.getLocalNetworkId() + "，Transfer -> " + target + "）");
+    }
+
+
+    /**
+     * 选择 Java limbo 的 IPv4 ICE 绑定地址：优先使用 target/服务器地址解析后、确实属于本机的 IPv4；
+     * 否则取第一个非回环、非 link-local 的 IPv4。找不到时返回 null（退回 libdatachannel 默认行为）。
+     */
+    private static InetAddress pickLocalIpv4(String target) {
+        List<InetAddress> candidates = new ArrayList<>();
+        try {
+            var interfaces = NetworkInterface.getNetworkInterfaces();
+            while (interfaces != null && interfaces.hasMoreElements()) {
+                NetworkInterface ni = interfaces.nextElement();
+                if (!ni.isUp() || ni.isLoopback() || ni.isPointToPoint()) continue;
+                var addresses = ni.getInetAddresses();
+                while (addresses.hasMoreElements()) {
+                    InetAddress address = addresses.nextElement();
+                    if (address instanceof java.net.Inet4Address && !address.isLoopbackAddress()
+                        && !address.isLinkLocalAddress() && !address.isAnyLocalAddress()) {
+                        candidates.add(address);
+                    }
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        if (candidates.isEmpty()) return null;
+        String host = target == null ? "" : target.trim();
+        if (host.startsWith("[")) {
+            int end = host.indexOf(']');
+            host = end > 0 ? host.substring(1, end) : host;
+        } else {
+            int colon = host.lastIndexOf(':');
+            if (colon > 0) host = host.substring(0, colon);
+        }
+        try {
+            for (InetAddress resolved : InetAddress.getAllByName(host)) {
+                if (resolved instanceof java.net.Inet4Address) {
+                    for (InetAddress local : candidates) {
+                        if (local.equals(resolved)) return local;
+                    }
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        // 优先公网/全局 IPv4，其次站点本地地址（例如云主机内网 IP），避免选到 docker 网桥。
+        for (InetAddress candidate : candidates) {
+            if (!candidate.isSiteLocalAddress()) return candidate;
+        }
+        return candidates.get(0);
     }
 
     public void stop() {
