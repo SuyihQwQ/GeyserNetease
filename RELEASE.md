@@ -27,6 +27,7 @@
 - 修复 QQ 机器人挂久后后台离线：心跳看门狗超时后强制释放连接等待锁并重连（不再依赖 abort 回调），增加 20 秒 Hello 握手超时与旧连接回调隔离
 - 修复背包/GUI 中自定义物品/方块贴图消失：`NeteaseItemMappings` 重建 `itemDefinitions` 时保留 Geyser 运行时注册的自定义方块/物品/头颅定义，并随 `ItemComponentPacket` 下发
 - HyperZoneLogin（HZL）协作：网易会话在 `ClientboundLoginFinished` 后于 CONFIGURATION 阶段发送 `hzl:client-type` 插件消息（UTF-8 `netease`），供代理区分网易/国际基岩版登录方式；国际基岩客户端不发送
+- 逆向 3.10.35 安装包 + 3.10.37 更新包：确认协议仍为 898、engineVersion 未变（仅资源/UI 热更）；补齐网易私有包 236 `SYNC_SKIN_PACKET`、20 个未知私有包占位与 `PlayerListPacket` 网易尾部字段（详见 docs/NETEASE_APK_REVERSE.md）
 - 许可证与第三方组件声明：`LICENSE` 与上游 GeyserNetease 保持一致；新增 `THIRD_PARTY_NOTICES.md`
 - 仅保留最新 Geyser 2.12.2 与网易协议 898 的 README / 文档
 

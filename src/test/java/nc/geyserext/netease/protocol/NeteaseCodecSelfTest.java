@@ -13,6 +13,8 @@ import org.cloudburstmc.protocol.bedrock.data.PlayerAuthInputData;
 import org.cloudburstmc.protocol.bedrock.packet.AnimatePacket;
 import org.cloudburstmc.protocol.bedrock.packet.CommandRequestPacket;
 import org.cloudburstmc.protocol.bedrock.packet.PlayerAuthInputPacket;
+import org.cloudburstmc.protocol.bedrock.packet.PlayerListPacket;
+import org.cloudburstmc.protocol.bedrock.packet.SyncSkinPacket;
 import org.cloudburstmc.protocol.bedrock.packet.ResourcePackStackPacket;
 import org.cloudburstmc.protocol.bedrock.packet.TextPacket;
 import org.cloudburstmc.protocol.common.PacketSignal;
@@ -37,9 +39,17 @@ public final class NeteaseCodecSelfTest {
         check(NeteaseCodecRegistry.getCodec(898) != null, "codec registered: 898");
         check(NeteaseCodecRegistry.supportedVersions().size() == 1
             && NeteaseCodecRegistry.supportedVersions().contains(898), "only v898 registered");
-        for (int id : new int[]{200, 202, 203, 228}) {
+        for (int id : new int[]{200, 202, 203, 228, 236}) {
             check(codec.getPacketDefinition(id) != null, "NetEase packet registered: " + id);
         }
+        for (int id : new int[]{201, 204, 205, 206, 207, 208, 209, 210, 223, 224, 225, 226, 227,
+                229, 230, 231, 232, 233, 234, 235}) {
+            check(codec.getPacketDefinition(id) != null, "NetEase raw packet registered: " + id);
+        }
+        check(codec.getPacketDefinition(236).getSerializer().getClass().getSimpleName().equals("SyncSkinSerializer"),
+            "SyncSkin serializer at 236");
+        check(codec.getPacketDefinition(PlayerListPacket.class).getSerializer().getClass().getSimpleName()
+            .equals("PlayerListSerializer_v898_NetEase"), "PlayerList NetEase serializer");
 
         testPlayerAuthInputFlags(codec);
         testAnimateWireFormat(codec);
@@ -48,6 +58,8 @@ public final class NeteaseCodecSelfTest {
         testCommandRequest(codec);
         testPlayerAuthInputRoundTrip(codec);
         testJavaLimboPackets(codec);
+        testNetEasePlayerListTail(codec);
+        testSyncSkinRoundTrip(codec);
         System.out.println("NeteaseCodecSelfTest OK (" + checks + " checks)");
     }
 
@@ -162,6 +174,55 @@ public final class NeteaseCodecSelfTest {
         check(decoded.getInputData().contains(PlayerAuthInputData.START_SPRINTING), "PlayerAuthInput sprint flag");
         check(decoded.getTick() == 1234, "PlayerAuthInput tick");
         check(decoded.getCameraOrientation().equals(Vector3f.from(9, 10, 11)), "PlayerAuthInput camera orientation");
+    }
+
+
+    private static void testNetEasePlayerListTail(BedrockCodec codec) throws Exception {
+        PlayerListPacket packet = new PlayerListPacket();
+        packet.setAction(PlayerListPacket.Action.ADD);
+        PlayerListPacket.Entry entry = new PlayerListPacket.Entry(new java.util.UUID(1, 2));
+        entry.setName("Steve");
+        entry.setEntityId(1);
+        entry.setXuid("0");
+        entry.setPlatformChatId("");
+        entry.setBuildPlatform(org.cloudburstmc.protocol.bedrock.data.BuildPlatform.UNKNOWN);
+        entry.setSkin(minimalSkin());
+        entry.setTrustedSkin(true);
+        entry.setColor(java.awt.Color.WHITE);
+        packet.getEntries().add(entry);
+        byte[] payload = encode(codec, packet);
+        PlayerListPacket decoded = (PlayerListPacket) decode(codec, payload, packet);
+        check(decoded.getEntries().size() == 1 && "Steve".equals(decoded.getEntries().get(0).getName()),
+            "PlayerList NetEase tail roundtrip");
+    }
+
+    private static void testSyncSkinRoundTrip(BedrockCodec codec) throws Exception {
+        SyncSkinPacket packet = new SyncSkinPacket();
+        SyncSkinPacket.SyncSkinEntry entry = new SyncSkinPacket.SyncSkinEntry();
+        entry.setFlag(true);
+        entry.setUuid(new java.util.UUID(3, 4));
+        entry.setSkinBytes(new byte[]{1, 2, 3});
+        entry.setUdid("u");
+        entry.setExtraData("x");
+        entry.setItemId("i");
+        packet.getEntries().add(entry);
+        packet.setSkin(minimalSkin());
+        byte[] payload = encode(codec, packet);
+        SyncSkinPacket decoded = (SyncSkinPacket) decode(codec, payload, packet);
+        check(decoded.getEntries().size() == 1 && decoded.getEntries().get(0).isFlag(),
+            "SyncSkin entry roundtrip");
+        check(decoded.getEntries().get(0).getSkinBytes().length == 3, "SyncSkin bytes roundtrip");
+        check("u".equals(decoded.getEntries().get(0).getUdid()), "SyncSkin udid roundtrip");
+    }
+
+    private static org.cloudburstmc.protocol.bedrock.data.skin.SerializedSkin minimalSkin() {
+        return org.cloudburstmc.protocol.bedrock.data.skin.SerializedSkin.builder()
+            .skinId("x").playFabId("").geometryName("").skinResourcePatch("")
+            .skinData(org.cloudburstmc.protocol.bedrock.data.skin.ImageData.EMPTY)
+            .capeData(org.cloudburstmc.protocol.bedrock.data.skin.ImageData.EMPTY)
+            .geometryData("").geometryDataEngineVersion("").animationData("")
+            .capeId("").fullSkinId("").armSize("wide").skinColor("#0").profileHash("")
+            .trusted(true).build();
     }
 
     private static void testJavaLimboPackets(BedrockCodec codec) throws Exception {

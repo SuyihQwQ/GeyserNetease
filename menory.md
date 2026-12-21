@@ -11,7 +11,7 @@
   - Geyser **2.12.2**（扩展 API `2.12.2`，Java 21，bedrock-codec `3.0.0.Beta15`）
   - 网易 3.10 / 基岩版 1.21.130 / 协议 **898**（唯一 codec：`v898_netease`）
 - 旧 Geyser（2.9.x / 2.11.x）和旧网易协议 codec（630/686/766/819/860）已删除，不再维护。
-- 当前 build tag：`geyser2.12.2-netease898-20261220-hzl-client-type`（版本 1.8.0）。
+- 当前 build tag：`geyser2.12.2-netease898-20261221-netease-packets`（版本 1.8.0）。
 
 ## 构建与自检
 
@@ -55,6 +55,8 @@ cp build/libs/GeyserNeteaseExtension.jar dist/GeyserNeteaseExtension.jar
 - 日志：默认 INFO 只保留启动/关键结果/失败；逐包、逐玩家、认证细节、映射统计等由 `debug-mode` 或 `gateway.debug` 打开。`TanNewGuestResponse` 的负数 `errorCode` 是已确认无害噪音，不再输出误导日志。
 - Tan 服务端包：支持 ID 3/5/6；未知 ID 不抛异常，返回 `UnknownServerPacket`。
 - 未知 `SoundEvent` 降级为 `UNDEFINED`，避免 v898 codec 序列化崩溃踢人。
+- 网易私有协议包：0xC8–0xEC 共 25 个（见 docs/NETEASE_APK_REVERSE.md）；已注册 200/202/203/228/236 与 20 个 `NetEaseRawPacket` 占位（201/204-210/223-227/229-235）防 `UnknownPacket` NPE。236 SyncSkin 用 `SyncSkinPacket` 四轮交错条目+尾部 SerializedSkin；PlayerList 在 v819-898 的 ADD 后有 5 组网易尾部字段（新 `PlayerListSerializer_v898_NetEase`）。
+- 安装包 3.10.35.303118 / 更新包 3.10.37.303431：engineVersion 同为 3.10.0.300675，协议仍 898；更新包仅 37 新增 + 8 修改 assets（vanilla.mcp + ccui），无引擎/协议变化。
 - HyperZoneLogin（HZL）协作：`ClientTypeMarkerTranslator` 包装 `ClientboundLoginFinishedPacket` 翻译器，先调用 Geyser 默认 `JavaLoginFinishedTranslator`，再对 `SpoofedUpstream`（网易会话）在 CONFIGURATION 阶段发送 `ServerboundCustomPayloadPacket`：channel `hzl:client-type`、payload `netease`；国际基岩客户端不发送。HZL 侧 `ClientTypeMarkerHandler` 据此更新登录方式展示（FLOODGATE_NETEASE）。注册在 `NeteaseExtension.installTranslators()`，/geyser reload 会重新注册包装器。
 - 自定义物品定义：`NeteaseItemMappings` 的 `itemDefinitions` 不能只用 1.21.130 原版表重建；Geyser 运行时的自定义方块/物品/头颅定义（runtime id 在 26.x 原版调色板之后递增）必须保留并进入 `ItemComponentPacket`，否则客户端不认识这些 runtime id，自定义物品在背包/GUI 显示红块/缺贴图。`preserveCustomDefinitions()` 保留 `customBlockItemDefinitions`、`customItemDefinitions` 和 `itemDefinitions` 中超出原版范围的定义。注意日志 `Registered N custom blocks`/`Registered N custom items` 来自 Geyser 自定义内容注册，不是原版方块。
 - Java limbo ICE：`JavaLimboServer` 启动时通过 `pickLocalIpv4(target)` 选择本机 IPv4（优先 target 解析到的本机 IPv4，其次非 site-local，随后 site-local），设置 `NETHER_SERVER_ICE_ADDRESS=ip:0`，让 libdatachannel 只收集 IPv4 候选；等价于 Go 版的 `SetNetworkTypes(UDP4)`，避免无 IPv6 默认路由时 `juice: Send failed, errno=101` 最终报 `no network path`。`gateway.debug` 下会打印 ICE URL（不含用户名密码）供排查。

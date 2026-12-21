@@ -299,6 +299,10 @@ bedrock:
 
 ## 网易 3.10 / 协议 898 兼容说明
 
+> 安装包 3.10.35.303118 与更新包 3.10.37.303431 的逆向记录（版本/引擎/asset 差异、网易私有包 0xC8–0xEC 清单）见
+> [docs/NETEASE_APK_REVERSE.md](docs/NETEASE_APK_REVERSE.md)。
+
+
 当前只实现网易 3.10（1.21.130 / 协议 898）。在官方 `Bedrock_v898` 基础上叠加的网易差异：
 
 - `PlayerAuthInput`：67 位输入标志（`STOP_FLYING` 后保留 2 个网易位、后续标志后移 2 位）、delta 后网易字段与原生尾部
@@ -312,6 +316,8 @@ bedrock:
 - `ClientCacheBlobStatus` 上限 4095、`ResourcePackClientResponse` 兼容 status=5
 - 网易私有包：`PyRpc`(200)、`StoreBuySuccess`(202)、`NetEaseJson`(203)、`ConfirmSkin`(228)
 - 未知 `SoundEvent`（26.3 新增音效）降级为 `UNDEFINED`，避免网易 v898 codec 序列化崩溃
+- 网易私有包：补全 236 `SYNC_SKIN_PACKET`（`SyncSkinPacket` 四轮交错结构）与 20 个未知私有包占位
+  `NetEaseRawPacket`（0xC9–0xEB 未注册 ID 不再触发 `PacketSerializeException`）；`PlayerListPacket` 补网易尾部字段
 - 方块/物品/标签/配方兼容：内置 1.21.130 block palette、runtime_item_states、creative_items、item_components、item_tags 与 fallback 映射
 - 死亡/重生：同一轮死亡只向客户端放行一次血量 0 与死亡事件（DEATH / DEATH_SMOKE_CLOUD），血量恢复后重置，避免死亡音效和粒子循环；客户端确认重生后取消跨维度补发
 - 网关 limbo ICE：绑定本机 IPv4（优先公网地址）只收集 IPv4 候选，解决无 IPv6 路由主机上 `juice` 向 IPv6 发包失败、NetherNet 报 `no network path`
