@@ -119,6 +119,7 @@ final class GatewayQqBotService {
         out.put("last_error", lastError == null ? "" : lastError);
         out.put("group_openids", groupOpenids().size());
         out.put("announce", config.announce);
+        out.put("announce_events", config.announceEvents == null ? defaultAnnounceEvents() : config.announceEvents);
         out.put("reply_on_mention", config.replyOnMention);
         out.put("last_message_age_ms", lastGatewayMessageAt > 0 ? System.currentTimeMillis() - lastGatewayMessageAt : -1);
         return out;
@@ -128,7 +129,7 @@ final class GatewayQqBotService {
         if (!isEnabled()) return;
         if (config.appId == null || config.appId.isBlank()
             || config.clientSecret == null || config.clientSecret.isBlank()) {
-            NeteaseExtension.warn("[GeyserNetease] qqbot 已启用但 app-id / client-secret 为空，QQ 机器人不会启动");
+            NeteaseExtension.warn("[QQBot] 未启动：app-id/client-secret 为空");
             return;
         }
         if (config.replyOnMention) {
@@ -137,8 +138,7 @@ final class GatewayQqBotService {
             t.start();
             this.wsThread = t;
         }
-        NeteaseExtension.info("[GeyserNetease] QQ 机器人已启用（appId=" + config.appId
-            + "，公告群=" + groupOpenids().size() + "）");
+        NeteaseExtension.info("[QQBot] 已启用 | appId=" + config.appId + " | 公告群=" + groupOpenids().size());
     }
 
     /** 等待已排队的群消息发送完成（用于代理关闭时的 room_dead 广播）。 */
@@ -179,35 +179,40 @@ final class GatewayQqBotService {
     }
 
     /**
-     * 房间事件回调：room_alive / room_changed（房间创建或房间号变化）以及
-     * room_dead（房间失效）时向指定群公告；room_update 不公告。
+     * 房间事件回调：只对配置 {@code announce-events} 中且可公告的事件（{@link GatewayRoomEvent#broadcastable()}）
+     * 向指定群发送公告。默认不公告 room_closed / room_update / account_error，避免打扰。
      */
-    void onRoomEvent(String event, GatewayRoomState state) {
-        if (!isEnabled() || state == null || !config.announce) return;
-        boolean aliveEvent = "room_alive".equals(event) || "room_changed".equals(event);
-        boolean deadEvent = "room_dead".equals(event);
-        if (!aliveEvent && !deadEvent) return;
+    void onRoomEvent(GatewayRoomEvent event, GatewayRoomState state, GatewayRoomState previous) {
+        if (!isEnabled() || state == null || event == null || !config.announce) return;
+        if (!isAnnounceEvent(event)) return;
+        boolean aliveEvent = switch (event) {
+            case ROOM_ALIVE, ROOM_CHANGED, ROOM_RECOVERED, ROOM_RECREATED -> true;
+            default -> false;
+        };
         if (aliveEvent && state.roomId() <= 0) return;
         List<String> groups = groupOpenids();
         if (groups.isEmpty()) return;
-        String template = config.announceTemplate == null ? "" : config.announceTemplate;
-        if (deadEvent && config.announceDeadTemplate != null && !config.announceDeadTemplate.isBlank()) {
-            template = config.announceDeadTemplate;
-        }
-        if (deadEvent) {
-            // 只有此前成功公告过存活房间的账号才在真正失效时公告一次；
+
+        if (event == GatewayRoomEvent.ROOM_DEAD || event == GatewayRoomEvent.ROOM_CLOSED) {
+            // 只有此前公告过存活房间的账号才在真正失效时公告一次；
             // 反复登录/建房间失败的循环不再重复发 room_dead。
             if (!announcedAliveAccounts.remove(state.account())) {
-                NeteaseExtension.gatewayDebug("[QQBot] 跳过无效的 room_dead（无存活公告记录） account=" + state.account());
+                NeteaseExtension.gatewayDebug("[QQBot] 跳过无效 " + event.key() + "（无存活公告记录） account="
+                    + state.account());
                 return;
             }
-        } else {
+        } else if (aliveEvent) {
             announcedAliveAccounts.add(state.account());
         }
-        final String text = formatTemplate(template, state);
-        NeteaseExtension.gatewayDebug("[QQBot] 房间事件触发公告 event=" + event + " account=" + state.account()
-            + " room_id=" + state.roomId() + " status=" + state.status() + " groups=" + groups.size()
-            + " text=" + preview(text, 200));
+
+        String template = config.announceTemplate == null ? "" : config.announceTemplate;
+        if (event == GatewayRoomEvent.ROOM_DEAD && config.announceDeadTemplate != null
+            && !config.announceDeadTemplate.isBlank()) {
+            template = config.announceDeadTemplate;
+        }
+        final String text = formatTemplate(template, state, event, previous);
+        NeteaseExtension.gatewayDebug("[QQBot] 公告 " + event.key() + " account=" + state.account()
+            + " room_id=" + state.roomId() + " groups=" + groups.size() + " text=" + preview(text, 200));
         for (String groupOpenid : groups) {
             try {
                 sender.execute(() -> sendGroupMessage(groupOpenid, text, null));
@@ -215,6 +220,29 @@ final class GatewayQqBotService {
                 NeteaseExtension.gatewayDebug("[QQBot] 提交群公告任务失败: " + t);
             }
         }
+    }
+
+    /** 兼容旧的字符串事件入口。 */
+    void onRoomEvent(String event, GatewayRoomState state) {
+        onRoomEvent(GatewayRoomEvent.fromKey(event), state, null);
+    }
+
+    /** 事件是否在 qqbot.announce-events 白名单中；支持 all / * 表示全部可公告事件。 */
+    boolean isAnnounceEvent(GatewayRoomEvent event) {
+        if (event == null || !event.broadcastable()) return false;
+        List<String> configured = config.announceEvents;
+        if (configured == null || configured.isEmpty()) configured = defaultAnnounceEvents();
+        for (String raw : configured) {
+            if (raw == null) continue;
+            String value = raw.trim();
+            if ("all".equalsIgnoreCase(value) || "*".equals(value)) return true;
+            if (event.key().equalsIgnoreCase(value)) return true;
+        }
+        return false;
+    }
+
+    static List<String> defaultAnnounceEvents() {
+        return List.of("room_alive", "room_changed", "room_recovered", "room_recreated", "room_dead");
     }
 
     // ------------------------------------------------------------------
@@ -386,17 +414,15 @@ final class GatewayQqBotService {
                 JsonNode data = root.path("d");
                 if ("READY".equals(type)) {
                     sessionId = data.path("session_id").asText("");
-                    NeteaseExtension.info("[QQBot] 机器人已连接");
+                    NeteaseExtension.info("[QQBot] 已连接");
                 } else if ("RESUME".equals(type) || "RESUMED".equals(type)) {
-                    NeteaseExtension.info("[QQBot] 机器人已恢复会话");
+                    NeteaseExtension.info("[QQBot] 已恢复会话");
                 } else if ("GROUP_AT_MESSAGE_CREATE".equals(type)) {
                     handleGroupAtMessage(data);
                 } else if ("GROUP_ADD_ROBOT".equals(type)) {
-                    NeteaseExtension.info("[QQBot] 机器人加入群聊 group_openid="
-                        + data.path("group_openid").asText("") + " —— 可填入 gateway.qqbot.group-openids");
+                    NeteaseExtension.info("[QQBot] 已加入群聊 | group=" + data.path("group_openid").asText(""));
                 } else if ("GROUP_DEL_ROBOT".equals(type)) {
-                    NeteaseExtension.info("[QQBot] 机器人退出群聊 group_openid="
-                        + data.path("group_openid").asText(""));
+                    NeteaseExtension.info("[QQBot] 已退出群聊 | group=" + data.path("group_openid").asText(""));
                 } else {
                     NeteaseExtension.gatewayDebug("[QQBot] 收到事件 t=" + type);
                 }
@@ -554,10 +580,8 @@ final class GatewayQqBotService {
         }
 
         String reply = buildRoomReply(config, roomsSupplier == null ? List.of() : roomsSupplier.get());
-        NeteaseExtension.gatewayDebug("[QQBot] 收到群@消息 group=" + groupOpenid
-            + " member=" + memberOpenid + " msg=" + messageId
-            + " content=" + preview(content, 100));
-        NeteaseExtension.gatewayDebug("[QQBot] @回复内容 msg=" + messageId + " reply=" + preview(reply, 200));
+        NeteaseExtension.gatewayDebug("[QQBot] 收到群@ | group=" + groupOpenid + " | member=" + memberOpenid + " | msg=" + messageId);
+        NeteaseExtension.gatewayDebug("[QQBot] 回复 | msg=" + messageId + " | " + preview(reply, 200));
         try {
             sender.execute(() -> sendGroupMarkdownMessage(groupOpenid, reply, messageId));
         } catch (Throwable t) {
@@ -637,8 +661,14 @@ final class GatewayQqBotService {
         return true;
     }
 
-    /** 模板占位符替换。 */
+    /** 模板占位符替换（无事件上下文的兼容入口）。 */
     static String formatTemplate(String template, GatewayRoomState state) {
+        return formatTemplate(template, state, null, null);
+    }
+
+    /** 模板占位符替换；{event}/{event_label}/{old_room_id} 仅在事件公告时有值。 */
+    static String formatTemplate(String template, GatewayRoomState state, GatewayRoomEvent event,
+                                 GatewayRoomState previous) {
         if (template == null) return "";
         String out = template;
         out = out.replace("{account}", nullToEmpty(state.account()));
@@ -649,6 +679,10 @@ final class GatewayQqBotService {
         out = out.replace("{status}", nullToEmpty(state.status()));
         out = out.replace("{recreations}", Integer.toString(state.recreations()));
         out = out.replace("{updated_at}", nullToEmpty(state.updatedAt()));
+        out = out.replace("{event}", event == null ? "" : event.key());
+        out = out.replace("{event_label}", event == null ? "" : event.label());
+        out = out.replace("{old_room_id}", previous == null || previous.roomId() <= 0
+            ? "" : Long.toString(previous.roomId()));
         return out;
     }
 
@@ -712,8 +746,7 @@ final class GatewayQqBotService {
         long started = System.nanoTime();
         try {
             String json = buildSendBody(content, msgId, markdown);
-            NeteaseExtension.gatewayDebug("[QQBot] 发送群" + (markdown ? "Markdown" : "文本") + "消息 group="
-                + groupOpenid + " msg_id=" + (msgId == null ? "" : msgId) + " content=" + preview(content, 200));
+            NeteaseExtension.gatewayDebug("[QQBot] 发送" + (markdown ? "Markdown" : "文本") + " | group=" + groupOpenid + " | " + preview(content, 200));
             String url = trimTrailingSlash(config.apiBase) + "/v2/groups/"
                 + urlEncode(groupOpenid) + "/messages";
             for (int attempt = 0; attempt < 2; attempt++) {
@@ -735,19 +768,15 @@ final class GatewayQqBotService {
                 if (resp.statusCode() >= 200 && resp.statusCode() < 300 && errCode == 0) {
                     String responseId = "";
                     try { responseId = mapper.readTree(resp.body()).path("id").asText(""); } catch (Throwable ignored) { }
-                    NeteaseExtension.gatewayDebug("[QQBot] 群消息已发送 group=" + groupOpenid
-                        + " msg_id=" + (msgId == null ? "" : msgId) + " HTTP " + resp.statusCode()
-                        + " 耗时 " + costMs + "ms message_id=" + responseId
-                        + " 响应: " + snippet(resp.body()));
+                    NeteaseExtension.gatewayDebug("[QQBot] 已发送 | group=" + groupOpenid + " | HTTP " + resp.statusCode() + " | " + costMs + "ms");
                     return true;
                 }
-                NeteaseExtension.warn("[GeyserNetease] QQ 群消息发送失败 HTTP " + resp.statusCode()
-                    + " err_code=" + errCode + " group=" + groupOpenid + " 耗时 " + costMs
-                    + "ms 响应: " + snippet(resp.body()));
+                NeteaseExtension.warn("[QQBot] 发送失败 | HTTP " + resp.statusCode()
+                    + " | err_code=" + errCode + " | group=" + groupOpenid + " | " + costMs + "ms");
                 return false;
             }
         } catch (Throwable t) {
-            NeteaseExtension.warn("[GeyserNetease] QQ 群消息发送异常: " + message(t));
+            NeteaseExtension.warn("[QQBot] 发送异常: " + message(t));
         }
         return false;
     }

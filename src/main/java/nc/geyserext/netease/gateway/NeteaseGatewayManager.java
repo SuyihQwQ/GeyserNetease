@@ -57,6 +57,7 @@ public final class NeteaseGatewayManager {
     private GatewayWebhookClient webhookClient;
     private GatewayHttpServer httpServer;
     private GatewayQqBotService qqBot;
+    private Thread shutdownHook;
     private volatile long startedAt;
 
     public NeteaseGatewayManager(Extension extension, NeteaseGatewayConfig config) {
@@ -76,26 +77,26 @@ public final class NeteaseGatewayManager {
 
     public void start() {
         if (!config.enabled) {
-            NeteaseExtension.gatewayDebug("[GeyserNetease] 插件内嵌网关未启用（gateway.enabled=false）");
+            NeteaseExtension.gatewayDebug("[Gateway] 未启用");
             return;
         }
         if (!started.compareAndSet(false, true)) return;
 
         String error = validateGlobalConfig();
         if (error != null) {
-            NeteaseExtension.warn("[GeyserNetease] " + error);
+            NeteaseExtension.warn("[Gateway] " + error);
             started.set(false);
             return;
         }
         if (config.accounts == null || config.accounts.isEmpty()) {
-            NeteaseExtension.warn("[GeyserNetease] gateway.accounts 为空，没有可启动的开房账号");
+            NeteaseExtension.warn("[Gateway] 未启动：gateway.accounts 为空");
             started.set(false);
             return;
         }
 
         int launched = launchJavaAccounts();
         if (launched == 0) {
-            NeteaseExtension.warn("[GeyserNetease] 没有成功启动任何网关账号");
+            NeteaseExtension.warn("[Gateway] 未启动：没有可用账号");
             started.set(false);
             return;
         }
@@ -111,11 +112,11 @@ public final class NeteaseGatewayManager {
         }
         scheduler.scheduleWithFixedDelay(this::pollRoomsSafe,
             POLL_INTERVAL_SECONDS, POLL_INTERVAL_SECONDS, TimeUnit.SECONDS);
-        Runtime.getRuntime().addShutdownHook(
-            new Thread(this::stop, "GeyserNetease-Gateway-Shutdown"));
+        shutdownHook = new Thread(this::stop, "GeyserNetease-Gateway-Shutdown");
+        Runtime.getRuntime().addShutdownHook(shutdownHook);
 
-        NeteaseExtension.info("[GeyserNetease] 内嵌网关已启动：账号=" + javaAccounts.size()
-            + "，目标=" + config.target.trim());
+        NeteaseExtension.info("[Gateway] 已启动 | 账号=" + javaAccounts.size()
+            + " | 目标=" + config.target.trim());
         logStartupSummary();
     }
 
@@ -125,6 +126,10 @@ public final class NeteaseGatewayManager {
      */
     public void stop() {
         if (!stopped.compareAndSet(false, true)) return;
+        if (shutdownHook != null) {
+            try { Runtime.getRuntime().removeShutdownHook(shutdownHook); } catch (Throwable ignored) { }
+            shutdownHook = null;
+        }
         try {
             scheduler.shutdownNow();
             scheduler.awaitTermination(1, TimeUnit.SECONDS);
@@ -166,14 +171,13 @@ public final class NeteaseGatewayManager {
             GatewayRoomState dead = new GatewayRoomState(snap.account(), 0, snap.roomName(), snap.target(),
                 snap.hostNetherId(), "dead", snap.recreations(), Instant.now().toString());
             rooms.put(account.id, dead);
-            lastEvents.put(account.id, "room_dead");
-            NeteaseExtension.info("[GeyserNetease] 代理关闭，房间 " + snap.roomId()
-                + " 已关闭（" + account.id + "）");
+            lastEvents.put(account.id, GatewayRoomEvent.ROOM_CLOSED.key());
+            NeteaseExtension.info("[Gateway] " + account.id + " 房间已关闭 | room_id=" + snap.roomId());
             if (webhookClient != null) {
-                webhookClient.push(account.id, account.account.webhookUrl, dead, "room_dead");
+                webhookClient.push(account.id, account.account.webhookUrl, dead, GatewayRoomEvent.ROOM_CLOSED.key());
             }
             if (qqBot != null) {
-                qqBot.onRoomEvent("room_dead", dead);
+                qqBot.onRoomEvent(GatewayRoomEvent.ROOM_CLOSED, dead, snap);
             }
         }
     }
@@ -229,16 +233,16 @@ public final class NeteaseGatewayManager {
             if (account == null || !account.enabled) continue;
             String id = sanitizeId(account.id);
             if (id.isEmpty()) {
-                NeteaseExtension.warn("[GeyserNetease] 跳过 id 为空的网关账号");
+                NeteaseExtension.warn("[Gateway] 跳过空账号 id");
                 continue;
             }
             if (javaAccounts.containsKey(id)) {
-                NeteaseExtension.warn("[GeyserNetease] 跳过重复的网关账号 id: " + id);
+                NeteaseExtension.warn("[Gateway] 跳过重复账号 id: " + id);
                 continue;
             }
             String invalid = validateAccount(account);
             if (invalid != null) {
-                NeteaseExtension.warn("[GeyserNetease] 纯 Java 网关账号 " + id + " 配置无效：" + invalid);
+                NeteaseExtension.warn("[Gateway] 账号 " + id + " 配置无效: " + invalid);
                 continue;
             }
             JavaGatewayAccount runtime = new JavaGatewayAccount(
@@ -249,7 +253,7 @@ public final class NeteaseGatewayManager {
                 launched++;
             } catch (Throwable t) {
                 javaAccounts.remove(id);
-                NeteaseExtension.error("[GeyserNetease] 启动纯 Java 网关账号 " + id + " 失败", t);
+                NeteaseExtension.error("[Gateway] 账号 " + id + " 启动失败", t);
             }
         }
         return launched;
@@ -279,7 +283,7 @@ public final class NeteaseGatewayManager {
                 pollRoom(account.id, account.account.webhookUrl, account.roomFile());
             }
         } catch (Throwable t) {
-            NeteaseExtension.gatewayDebug("[GeyserNetease] gateway poll error: " + t);
+            NeteaseExtension.gatewayDebug("[Gateway] 轮询失败: " + t);
         }
     }
 
@@ -296,52 +300,59 @@ public final class NeteaseGatewayManager {
         if (previous != null && previous.sameVisibleState(state)) return;
         rooms.put(id, state);
 
-        String event = classifyEvent(previous, state);
-        String previousEvent = lastEvents.put(id, event);
-        boolean repeatedFailure = ("room_dead".equals(event) || "account_error".equals(event))
-            && event.equals(previousEvent);
+        GatewayRoomEvent event = classifyEvent(previous, state);
+        String previousEvent = lastEvents.put(id, event.key());
+        boolean repeatedFailure = (event == GatewayRoomEvent.ROOM_DEAD || event == GatewayRoomEvent.ACCOUNT_ERROR)
+            && event.key().equals(previousEvent);
         if (repeatedFailure) {
             // 登录/建房重试会反复写 room.json；同类失败事件只记录首次，不重复推送/刷日志。
-            NeteaseExtension.gatewayDebug("[GeyserNetease] 忽略重复失败事件 account=" + id
-                + " event=" + event + " status=" + state.status());
+            NeteaseExtension.gatewayDebug("[Gateway] " + id + " 忽略重复事件 " + event.key()
+                + " | status=" + state.status());
             return;
         }
-        if ("room_alive".equals(event) || "room_changed".equals(event)) {
-            NeteaseExtension.info("[GeyserNetease] " + id + " 房间可用 room_id=" + state.roomId());
-        } else if ("room_dead".equals(event)) {
-            NeteaseExtension.warn("[GeyserNetease] " + id + " 房间失效 room_id=" + state.roomId());
-        } else if ("account_error".equals(event)) {
-            NeteaseExtension.warn("[GeyserNetease] " + id + " 账号登录/凭据异常（不广播 QQ）");
-        } else {
-            NeteaseExtension.gatewayDebug("[GeyserNetease] 房间状态 account=" + id + " event=" + event
-                + " room_id=" + state.roomId() + " status=" + state.status());
+        switch (event) {
+            case ROOM_ALIVE, ROOM_CHANGED, ROOM_RECOVERED, ROOM_RECREATED ->
+                NeteaseExtension.info("[Gateway] " + id + " " + event.label() + " | room_id=" + state.roomId());
+            case ROOM_DEAD -> NeteaseExtension.warn("[Gateway] " + id + " 房间失效 | room_id=" + state.roomId());
+            case ACCOUNT_ERROR -> NeteaseExtension.warn("[Gateway] " + id + " 账号异常（不广播）");
+            default -> NeteaseExtension.gatewayDebug("[Gateway] " + id + " " + event.key()
+                + " | room_id=" + state.roomId() + " | status=" + state.status());
         }
         if (webhookClient != null) {
-            webhookClient.push(id, webhookUrl, state, event);
+            webhookClient.push(id, webhookUrl, state, event.key());
         }
         if (qqBot != null) {
             // 启动时第一次读到的历史 room_dead 不广播（不是本次运行发生的失效）。
-            if (!(previous == null && "room_dead".equals(event))) {
-                qqBot.onRoomEvent(event, state);
+            if (!(previous == null && event == GatewayRoomEvent.ROOM_DEAD)) {
+                qqBot.onRoomEvent(event, state, previous);
             }
         }
     }
 
-    private static String classifyEvent(GatewayRoomState previous, GatewayRoomState current) {
+    static GatewayRoomEvent classifyEvent(GatewayRoomState previous, GatewayRoomState current) {
         if ("login_failed".equalsIgnoreCase(current.status())
             || "account_error".equalsIgnoreCase(current.status())) {
-            return "account_error";
+            return GatewayRoomEvent.ACCOUNT_ERROR;
         }
         if ("dead".equalsIgnoreCase(current.status()) || current.roomId() == 0) {
-            return "room_dead";
+            return GatewayRoomEvent.ROOM_DEAD;
         }
-        if (previous == null || previous.roomId() == 0) {
-            return "room_alive";
+        if (previous == null) {
+            return GatewayRoomEvent.ROOM_ALIVE;
+        }
+        if (current.recreations() > previous.recreations()) {
+            return GatewayRoomEvent.ROOM_RECREATED;
+        }
+        if (previous.roomId() == 0) {
+            return GatewayRoomEvent.ROOM_RECOVERED;
         }
         if (previous.roomId() != current.roomId()) {
-            return "room_changed";
+            return GatewayRoomEvent.ROOM_CHANGED;
         }
-        return "room_update";
+        if (!"alive".equalsIgnoreCase(previous.status()) && "alive".equalsIgnoreCase(current.status())) {
+            return GatewayRoomEvent.ROOM_RECOVERED;
+        }
+        return GatewayRoomEvent.ROOM_UPDATE;
     }
 
     private Map<String, Object> statusSnapshot() {

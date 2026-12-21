@@ -9,8 +9,15 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 
 
 public final class NeteaseConfig {
+    /** 当前配置结构版本；修改字段/结构时 +1 并在 NeteaseConfigLoader 中补迁移。 */
+    public static final int CURRENT_CONFIG_VERSION = 2;
+
     /** 默认占位地址；用户必须在扩展 config.yml 中改成自己的真实地址。 */
     public static final String DEFAULT_SERVER_ADDRESS = "example.com:19132";
+
+    /** 配置结构版本（不带时视为 v1，由加载器自动迁移）。 */
+    @JsonProperty("config-version")
+    private int configVersion = CURRENT_CONFIG_VERSION;
 
     @JsonProperty("only-netease-clients")
     private boolean onlyNeteaseClients;
@@ -28,6 +35,7 @@ public final class NeteaseConfig {
     @JsonProperty("gateway")
     private NeteaseGatewayConfig gateway = new NeteaseGatewayConfig();
 
+    public int configVersion() { return configVersion; }
     public boolean onlyNeteaseClients() { return onlyNeteaseClients; }
     public boolean debugMode() { return debugMode; }
     public String disconnectMessage() { return disconnectMessage; }

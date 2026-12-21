@@ -98,7 +98,7 @@ gateway:
 POST /your/webhook HTTP/1.1
 Host: bot.example.com
 Content-Type: application/json; charset=utf-8
-User-Agent: GeyserNetease/1.8
+User-Agent: GeyserNetease/<BUILD_TAG>
 X-Gateway-Secret: your-secret
 
 { ... JSON 请求体 ... }
@@ -147,9 +147,12 @@ X-Gateway-Secret: your-secret
 
 | `event` | 触发条件 | 典型 `room_id` | 典型 `status` |
 |---|---|---|---|
-| `room_alive` | 首次创建房间，或此前房间号无效/为 0 后恢复 | 新房间号 | `alive` |
-| `room_changed` | 房间号变化（通常是重建后拿到新房间号） | 新房间号 | `alive` |
+| `room_alive` | 首次创建房间 | 新房间号 | `alive` |
+| `room_changed` | 房间号变化（非重建） | 新房间号 | `alive` |
+| `room_recovered` | 此前房间失效、再次可用 | 新房间号 | `alive` |
+| `room_recreated` | 自动重建成功（recreations 增加） | 新房间号 | `alive` |
 | `room_dead` | 房间失效、重建前，或房间号被清为 0 | `0` | `dead` |
+| `room_closed` | 代理关闭/`/geyser reload` 时仍存活的房间 | 原房间号 | `dead` |
 | `room_update` | 房间号未变，但其他可见字段发生变化 | 原房间号 | 原状态 |
 | `account_error` | 登录/凭据失败（不是房间失效，不会触发 QQ 群公告） | 原房间号 | `login_failed` |
 
@@ -157,16 +160,18 @@ X-Gateway-Secret: your-secret
 
 1. `status == login_failed` → `account_error`
 2. `status == dead` 或 `room_id == 0` → `room_dead`
-3. 之前没有状态或之前 `room_id == 0` → `room_alive`
-4. `room_id` 变化 → `room_changed`
-5. 其他可见字段变化 → `room_update`
+3. 首次状态 → `room_alive`
+4. `recreations` 增加 → `room_recreated`
+5. 之前 `room_id == 0` → `room_recovered`
+6. `room_id` 变化 → `room_changed`
+7. 其他可见字段变化 → `room_update`
 
 > 去重说明：登录/建房失败重试会反复写 `room.json`，但连续相同的 `account_error` / `room_dead`
 > 只在首次进入该状态时向 Webhook 和 QQ 推送一次；后续重试只更新内部状态，不重复推送。
 > QQ 公告另外只对之前成功公告过存活房间的账号广播 `room_dead`，`account_error` 永不广播到 QQ。
 >
-> 代理/服务器关闭或 `/geyser reload` 时，网关会对仍存活的房间额外推送一次 `room_dead`（Webhook + QQ），
-> 然后等待发送队列 flush 再关闭；重载后新房间创建成功会再推送 `room_alive`。
+> 代理/服务器关闭或 `/geyser reload` 时，网关会对仍存活的房间额外推送一次 `room_closed`（Webhook + QQ，
+> QQ 默认不播报该事件，可在 `announce-events` 中加入）；等待发送队列 flush 再关闭；重载后新房间创建成功会再推送 `room_alive`。
 
 ### 3.4 各事件示例
 
@@ -224,7 +229,7 @@ X-Gateway-Secret: your-secret
 }
 ```
 
-> 注意：`room_dead` 会先把 `room_id` 写为 `0`，随后重建成功会先收到 `room_alive`（因为上一次状态 `room_id=0`）。如果旧状态仍是有效房间号且直接切到另一个房间号，则事件为 `room_changed`。
+> 注意：`room_dead` 会先把 `room_id` 写为 `0`，随后重建成功如 recreations 增加收到 `room_recreated`，否则收到 `room_recovered`。
 
 ---
 
@@ -274,7 +279,7 @@ gateway:
 - 建议校验 `X-Gateway-Secret`。
 - 网关**没有重试**；如果需要高可靠，接收端应持久化状态，并配合定时轮询 `/rooms` 兜底。
 - 接收端应具备幂等性：同一房间事件可能因为重启或网络原因重复到达。
-- 建议按 `account` 维护当前房间号；收到 `room_dead` 时标记失效，收到 `room_alive` / `room_changed` 时更新。
+- 建议按 `account` 维护当前房间号；收到 `room_dead` / `room_closed` 时标记失效，收到 `room_alive` / `room_changed` / `room_recovered` / `room_recreated` 时更新。
 - 生产环境建议使用 HTTPS，避免 secret 和房间号明文传输。
 - 不要把 Webhook URL 暴露为可被公网随意写入的接口；至少校验 secret，并限制来源 IP。
 
@@ -430,10 +435,9 @@ gateway:
 日志前缀与关键字：
 
 ```text
-[GeyserNetease] Webhook 发送 event=room_alive account=account-1 room_id=... url=... body=...
-[GeyserNetease] Webhook 已推送 room_alive account=account-1 room_id=... HTTP 200 耗时 12ms 响应: ...
-[GeyserNetease] Webhook 返回 HTTP 500（账号 account-1，耗时 ...ms，...）响应: ...
-[GeyserNetease] Webhook 推送失败（账号 account-1，耗时 ...ms，...）: ...
+[Webhook] 发送 room_alive | account=account-1 | room_id=... | http://...
+[Webhook] 已发送 room_alive | account=account-1 | room_id=... | HTTP 200 | 12ms
+[Webhook] 发送失败 | HTTP 500 | account=account-1 | ...
 ```
 
 注意：

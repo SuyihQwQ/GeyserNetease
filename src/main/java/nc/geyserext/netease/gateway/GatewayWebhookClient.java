@@ -50,6 +50,10 @@ final class GatewayWebhookClient {
     void push(String accountId, String accountWebhookUrl, GatewayRoomState state, String event) {
         String url = resolveUrl(accountWebhookUrl);
         if (url.isEmpty()) return;
+        if (!isHttpUrl(url)) {
+            NeteaseExtension.warn("[Gateway] Webhook URL 无效（仅支持 http/https）: " + safeUrl(url));
+            return;
+        }
 
         Map<String, Object> payload = new LinkedHashMap<>();
         payload.put("event", event);
@@ -68,7 +72,7 @@ final class GatewayWebhookClient {
         try {
             body = mapper.writeValueAsString(payload);
         } catch (Throwable t) {
-            NeteaseExtension.warn("[GeyserNetease] 生成 Webhook JSON 失败: " + t.getMessage());
+            NeteaseExtension.warn("[Webhook] JSON 构建失败: " + t.getMessage());
             return;
         }
 
@@ -76,13 +80,11 @@ final class GatewayWebhookClient {
         executor.execute(() -> {
             long started = System.nanoTime();
             try {
-                NeteaseExtension.gatewayDebug("[GeyserNetease] Webhook 发送 event=" + event
-                    + " account=" + accountId + " room_id=" + state.roomId() + " url=" + safeUrl(targetUrl)
-                    + " body=" + body);
+                NeteaseExtension.gatewayDebug("[Webhook] 发送 " + event + " | account=" + accountId + " | room_id=" + state.roomId() + " | " + safeUrl(targetUrl));
                 HttpRequest.Builder builder = HttpRequest.newBuilder(URI.create(targetUrl))
                     .timeout(Duration.ofSeconds(8))
                     .header("Content-Type", "application/json; charset=utf-8")
-                    .header("User-Agent", "GeyserNetease/1.8")
+                    .header("User-Agent", "GeyserNetease/" + NeteaseExtension.BUILD_TAG)
                     .POST(HttpRequest.BodyPublishers.ofString(body, StandardCharsets.UTF_8));
                 if (config.secret != null && !config.secret.isBlank()) {
                     builder.header("X-Gateway-Secret", config.secret);
@@ -91,19 +93,17 @@ final class GatewayWebhookClient {
                     builder.build(), HttpResponse.BodyHandlers.ofString());
                 long costMs = (System.nanoTime() - started) / 1_000_000L;
                 if (response.statusCode() < 200 || response.statusCode() >= 300) {
-                    NeteaseExtension.warn("[GeyserNetease] Webhook 返回 HTTP "
+                    NeteaseExtension.warn("[Webhook] 发送失败 | HTTP "
                         + response.statusCode() + "（账号 " + accountId + "，耗时 " + costMs + "ms，"
                         + safeUrl(targetUrl) + "）响应: " + snippet(response.body()));
                 } else {
-                    NeteaseExtension.gatewayDebug("[GeyserNetease] Webhook 已推送 " + event
-                        + " account=" + accountId + " room_id=" + state.roomId()
-                        + " HTTP " + response.statusCode() + " 耗时 " + costMs + "ms"
-                        + " 响应: " + snippet(response.body()));
+                    NeteaseExtension.gatewayDebug("[Webhook] 已发送 " + event
+                        + " | account=" + accountId + " | room_id=" + state.roomId()
+                        + " | HTTP " + response.statusCode() + " | " + costMs + "ms");
                 }
             } catch (Throwable t) {
                 long costMs = (System.nanoTime() - started) / 1_000_000L;
-                NeteaseExtension.warn("[GeyserNetease] Webhook 推送失败（账号 " + accountId
-                    + "，耗时 " + costMs + "ms，" + safeUrl(targetUrl) + "）: " + t);
+                NeteaseExtension.warn("[Webhook] 发送异常 | account=" + accountId + " | " + costMs + "ms | " + safeUrl(targetUrl) + " | " + t);
             }
         });
     }
@@ -147,6 +147,16 @@ final class GatewayWebhookClient {
         if (body == null) return "";
         String s = body.replace('\n', ' ').replace('\r', ' ').trim();
         return s.length() > 200 ? s.substring(0, 200) + "..." : s;
+    }
+
+    private static boolean isHttpUrl(String url) {
+        try {
+            URI uri = URI.create(url);
+            return ("http".equalsIgnoreCase(uri.getScheme()) || "https".equalsIgnoreCase(uri.getScheme()))
+                && uri.getHost() != null && !uri.getHost().isBlank();
+        } catch (Throwable t) {
+            return false;
+        }
     }
 
     private String resolveUrl(String accountWebhookUrl) {

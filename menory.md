@@ -11,7 +11,7 @@
   - Geyser **2.12.2**（扩展 API `2.12.2`，Java 21，bedrock-codec `3.0.0.Beta15`）
   - 网易 3.10 / 基岩版 1.21.130 / 协议 **898**（唯一 codec：`v898_netease`）
 - 旧 Geyser（2.9.x / 2.11.x）和旧网易协议 codec（630/686/766/819/860）已删除，不再维护。
-- 当前 build tag：`geyser2.12.2-netease898-20261221-vanilla-mapping`（版本 1.11.0）。
+- 当前 build tag：`geyser2.12.2-netease898-20261221-broadcast-config`（版本 1.12.0）。
 
 ## 构建与自检
 
@@ -57,6 +57,10 @@ cp build/libs/GeyserNeteaseExtension.jar dist/GeyserNeteaseExtension.jar
 - 未知 `SoundEvent` 降级为 `UNDEFINED`，避免 v898 codec 序列化崩溃踢人。
 - 网易私有协议包：0xC8–0xEC 共 25 个（见 docs/NETEASE_APK_REVERSE.md）；已注册 200/202/203/228/236 与 20 个 `NetEaseRawPacket` 占位（201/204-210/223-227/229-235）防 `UnknownPacket` NPE。236 SyncSkin 用 `SyncSkinPacket` 四轮交错条目+尾部 SerializedSkin；PlayerList 在 v819-898 的 ADD 后有 5 组网易尾部字段（新 `PlayerListSerializer_v898_NetEase`）。
 - 2026-12-21 映射重做：登录链路全面改用原版 Geyser 2259 BlockMappings/ItemMappings/TAGS（`NeteaseExtension.installVersionedRegistryFallbacks` 覆盖注册 898；`NetEaseUpstreamHandler` 不 clone/patch；`SpoofedUpstream hashing=false`）；不再调用 NeteaseItemMappings.install 和 NeteaseBlockFallback；旧 1.21.130 回退数据停用。
+- QQ 广播类型：`GatewayRoomEvent` 枚举（room_alive / room_changed / room_recovered / room_recreated / room_dead / room_closed / account_error / room_update）。默认 `gateway.qqbot.announce-events` 只播 5 种关键状态（不含 room_closed）——不扰人；`{event_label}` `{event}` `{old_room_id}` 模板占位符让状态清楚。`room_closed` 用于代理关闭/重载（原误用 room_dead）。
+- 配置结构版本：`NeteaseConfig.CURRENT_CONFIG_VERSION=2`，config.yml 首行 `config-version: 2`；`NeteaseConfigLoader.load` 对无版本旧配置自动 v1→v2（备份 config.yml.v1.bak，补 config-version、缺失 server-address/sniff/gateway 默认块，原子写回，POSIX 新建 600）。`gateway.qqbot.announce-events` 为 v2 新字段。
+- 安全/健壮性：http-bind 非回环必须 http-token（否则拒绝启动）；token 常量时间比较；HTTP executor 关闭；device-cache 路径限制账号目录内；webhook URL 仅 http/https + 日志去 query；shutdown hook 可移除；详见 docs/SECURITY_AUDIT.md 与 docs/LOGGING.md。
+- 日志约定：`[Gateway]`/`[QQBot]`/`[Webhook]`/`[JavaGateway/id]` 前缀，INFO 一行结果，debug 才详细；docs/LOGGING.md。
 - 安装包 3.10.35.303118 / 更新包 3.10.37.303431：engineVersion 同为 3.10.0.300675，协议仍 898；更新包仅 37 新增 + 8 修改 assets（vanilla.mcp + ccui），无引擎/协议变化。
 - HyperZoneLogin（HZL）协作：`ClientTypeMarkerTranslator` 包装 `ClientboundLoginFinishedPacket` 翻译器，先调用 Geyser 默认 `JavaLoginFinishedTranslator`，再对 `SpoofedUpstream`（网易会话）在 CONFIGURATION 阶段发送 `ServerboundCustomPayloadPacket`：channel `hzl:client-type`、payload `netease`；国际基岩客户端不发送。HZL 侧 `ClientTypeMarkerHandler` 据此更新登录方式展示（FLOODGATE_NETEASE）。注册在 `NeteaseExtension.installTranslators()`，/geyser reload 会重新注册包装器。
 - 自定义物品定义：改回原版 Geyser 映射后直接使用 Geyser 的 ItemMappings（包含运行时注册的 customBlockItemDefinitions / customItemDefinitions），不再走 `NeteaseItemMappings.preserveCustomDefinitions()`。

@@ -36,13 +36,21 @@ public final class GatewayQqBotConfig {
     @JsonProperty("group-openids")
     public List<String> groupOpenids = new ArrayList<>();
 
-    /** 房间创建/房间号变更时是否向上述群发送房间号公告。 */
+    /** 房间公告总开关。为 true 时按 announce-events 中的事件类型公告。 */
     @JsonProperty("announce")
     public boolean announce = true;
 
-    /** 公告文本模板，支持占位符 {account} {room_id} {room_name} {target} {host_nether_id} {status} {recreations}。 */
+    /**
+     * 哪些房间事件向群里公告。默认只公告必要状态变化（不包含 room_closed，避免每次重载都打扰）；
+     * 可选 room_alive / room_changed / room_recovered / room_recreated / room_dead / room_closed。
+     */
+    @JsonProperty("announce-events")
+    public List<String> announceEvents = new ArrayList<>(List.of(
+        "room_alive", "room_changed", "room_recovered", "room_recreated", "room_dead"));
+
+    /** 公告文本模板，支持 {event_label} {event} {old_room_id} 等占位符（完整列表见 docs/QQBOT.md）。 */
     @JsonProperty("announce-template")
-    public String announceTemplate = "【GeyserNetEase】{account} 房间号：{room_id}（{room_name}）";
+    public String announceTemplate = "【GeyserNetEase】{account} {event_label}：房间号 {room_id}（{room_name}）";
 
     /** room_dead（房间失效）公告模板；留空则回退使用 announce-template。 */
     @JsonProperty("announce-dead-template")

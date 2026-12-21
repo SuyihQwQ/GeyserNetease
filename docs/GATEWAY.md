@@ -1,5 +1,8 @@
 # 插件内嵌网关使用文档
 
+> 配置文件带结构版本：`config.yml` 的 `config-version: 2`（见 [CONFIG.md](CONFIG.md)）。
+> 旧配置无该字段时视为 v1，加载前自动迁移并备份为 `config.yml.v1.bak`。
+
 GeyserNetEase 扩展 jar 内置**纯 Java 网易开房网关**，负责多账号、房间号检测、Webhook
 推送和 HTTP 查询。网易登录、Tan 开房与 NetherNet 信令/limbo 全部由 Java 协议栈执行，
 不再打包或启动 Go 网关二进制。部署时只需要一个 `GeyserNeteaseExtension.jar`。
@@ -75,7 +78,7 @@ gateway:
 | `secret` | `""` | 非空时推送附带 `X-Gateway-Secret` 请求头 |
 | `http-port` | `0` | 开启 HTTP 查询接口的端口；`0` 关闭 |
 | `http-bind` | `127.0.0.1` | 查询接口监听地址；公网使用请加防火墙/反向代理 |
-| `http-token` | `""` | 非空时查询接口要求 `?token=` 或 `X-Webhook-Secret` |
+| `http-token` | `""` | 非空时查询接口要求 `?token=` 或 `X-Webhook-Secret`；`http-bind` 非回环地址时必填，否则拒绝启动 |
 
 ### 2.2.1 `gateway.qqbot`（官方 QQ 机器人）
 
@@ -85,8 +88,9 @@ gateway:
 | `app-id` | `""` | QQ 开放平台 AppID |
 | `client-secret` | `""` | QQ 开放平台 AppSecret |
 | `group-openids` | `[]` | 接收房间号公告的群 group_openid 列表 |
-| `announce` | `true` | 房间创建/变更时向上述群公告房间号 |
-| `announce-template` | 见 config.yml | 公告模板，占位符 `{account}` `{room_id}` `{room_name}` 等 |
+| `announce` | `true` | 房间公告总开关 |
+| `announce-events` | 5 种关键事件 | 公告事件白名单，见下方事件表 |
+| `announce-template` | 见 config.yml | 公告模板，含 `{event_label}` 等占位符 |
 | `announce-dead-template` | 见 config.yml | `room_dead` 失效公告模板；留空回退 `announce-template` |
 | `reply-on-mention` | `true` | 被 @ 时回复当前房间号（@所有人 不回复） |
 | `reply-header` | `当前可用房间` | @ 回复的 Markdown 第一行标题 |
@@ -157,7 +161,7 @@ extensions/geyser-netease/
 - 每个账号对应一个独立 Java 运行时和独立房间，可同时在线。
 - 插件每 2 秒读取一次 `room.json`，房间号或状态变化时更新状态并推送 Webhook。
 - 房间断开/失效后自动重建；插件停止时会优雅结束所有账号运行时。
-- **代理/服务器关闭或 `/geyser reload` 时**：管理器会先对仍存活的房间广播 `room_dead`（Webhook + QQ 群，QQ 复用 `announce-dead-template`），等待发送队列 flush 后再停止账号、QQ 机器人与 Webhook；随后重新创建房间并广播新的 `room_alive`。
+- **代理/服务器关闭或 `/geyser reload` 时**：管理器会对仍存活的房间广播 `room_closed`（Webhook + QQ 群），等待发送队列 flush 后再停止账号、QQ 机器人与 Webhook；重载后新房间会广播 `room_alive`。
 - `config.yml` 内含账号明文密码，请限制扩展目录访问权限。
 
 ---
@@ -190,9 +194,12 @@ extensions/geyser-netease/
 
 | 事件 | 触发条件 |
 |---|---|
-| `room_alive` | 首次拿到有效房间号，或房间从失效恢复 |
-| `room_changed` | 房间重建后房间号发生变化 |
+| `room_alive` | 首次拿到有效房间号 |
+| `room_changed` | 房间号变化（非重建） |
+| `room_recovered` | 失效后恢复同一房间号 |
+| `room_recreated` | 自动重建成功（recreations 增加） |
 | `room_dead` | 房间失效/房间号变为 0 |
+| `room_closed` | 代理关闭/`/geyser reload` 时仍存活的房间 |
 | `room_update` | 房间号不变但状态字段变化 |
 | `account_error` | 登录/凭据失败（`status: login_failed`，不广播 QQ 群） |
 
@@ -200,7 +207,7 @@ extensions/geyser-netease/
 
 ```text
 Content-Type: application/json; charset=utf-8
-User-Agent: GeyserNetease/1.8
+User-Agent: GeyserNetease/<BUILD_TAG>
 X-Gateway-Secret: <gateway.webhook.secret，非空时>
 ```
 
@@ -319,7 +326,7 @@ curl http://127.0.0.1:8765/status
 | 玩家加入房间后没有 Transfer | 检查网关日志中的 limbo/status=4/Transfer 日志；确认目标 Geyser 已装本扩展且 `target` 对玩家可达 |
 | 日志出现 `no network path to this server was found` / `juice: Send failed, errno=101` | Java limbo 已只绑定 IPv4 候选；放行服务器 UDP（limbo 使用独立随机端口，不是 19132/19133），开启 `gateway.debug: true` 查看 `ICE URL` 与 `ICE 仅使用 IPv4 绑定地址` 日志；确认主机可访问网易 TURN/STUN 服务器 |
 | 多账号只想启用部分 | 把对应账号的 `enabled` 设为 `false`；`id` 必须唯一 |
-| 代理关闭或 `/geyser reload` 时群里没有“房间已关闭” | 确认 QQ 公告已开启、该账号此前成功公告过存活房间；关闭/重载时会先 flush QQ/Webhook 队列再停止。重载完成后新房间会再发 `room_alive` |
+| 代理关闭或 `/geyser reload` 时群里没有“房间已关闭” | 默认 `announce-events` 不含 `room_closed`（避免打扰）；需要时把它加入即可。确认该账号此前成功公告过存活房间，关闭/重载时会先 flush QQ/Webhook 队列再停止 |
 
 更多日志排查可临时设置 `gateway.debug: true`（输出较详细，排查完建议关闭）。
 
@@ -408,6 +415,7 @@ curl http://127.0.0.1:8765/status
     "last_error": "",
     "group_openids": 1,
     "announce": true,
+    "announce_events": ["room_alive", "room_changed", "room_recovered", "room_recreated", "room_dead"],
     "reply_on_mention": true,
     "last_message_age_ms": 12000
   },

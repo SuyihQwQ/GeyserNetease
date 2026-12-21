@@ -13,12 +13,16 @@ import nc.geyserext.netease.config.GatewayWebhookConfig;
 
 import java.io.IOException;
 import java.io.OutputStream;
+import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.function.IntSupplier;
 import java.util.function.Supplier;
 
@@ -37,6 +41,7 @@ final class GatewayHttpServer {
     private final IntSupplier accountCountSupplier;
     private final Supplier<Map<String, Object>> statusSupplier;
     private HttpServer server;
+    private ExecutorService httpExecutor;
 
     GatewayHttpServer(GatewayWebhookConfig config, ObjectMapper mapper,
                       Supplier<List<Map<String, Object>>> roomsSupplier,
@@ -54,33 +59,50 @@ final class GatewayHttpServer {
         try {
             String bind = config.httpBind == null || config.httpBind.isBlank()
                 ? "127.0.0.1" : config.httpBind.trim();
+            if (!isLoopback(bind) && (config.httpToken == null || config.httpToken.isBlank())) {
+                NeteaseExtension.warn("[Gateway] HTTP 查询接口监听非回环地址 " + bind
+                    + " 但 http-token 为空，拒绝启动（请设置 http-token）");
+                return;
+            }
             HttpServer s = HttpServer.create(new InetSocketAddress(bind, config.httpPort), 0);
             s.createContext("/rooms", this::handleRooms);
             s.createContext("/webhook/rooms", this::handleRooms);
             s.createContext("/health", this::handleHealth);
             s.createContext("/status", this::handleStatus);
-            s.setExecutor(java.util.concurrent.Executors.newCachedThreadPool(r -> {
+            httpExecutor = Executors.newCachedThreadPool(r -> {
                 Thread t = new Thread(r, "GeyserNetease-Gateway-HTTP");
                 t.setDaemon(true);
                 return t;
-            }));
+            });
+            s.setExecutor(httpExecutor);
             s.start();
             server = s;
-            NeteaseExtension.gatewayDebug("[GeyserNetease] 房间号查询接口已启动: http://" + bind + ":"
-                + config.httpPort + "/rooms（/status 可查看诊断信息）");
+            NeteaseExtension.gatewayDebug("[Gateway] HTTP 查询已启动 | http://" + bind + ":" + config.httpPort);
         } catch (Throwable t) {
-            NeteaseExtension.warn("[GeyserNetease] 房间号查询接口启动失败: " + t.getMessage());
+            NeteaseExtension.warn("[Gateway] HTTP 查询启动失败: " + t.getMessage());
         }
     }
 
     void stop() {
         if (server != null) {
-            NeteaseExtension.gatewayDebug("[GeyserNetease] 正在停止房间号查询接口");
+            NeteaseExtension.gatewayDebug("[Gateway] HTTP 查询已停止");
             try {
                 server.stop(0);
             } catch (Throwable ignored) {
             }
             server = null;
+        }
+        if (httpExecutor != null) {
+            httpExecutor.shutdownNow();
+            httpExecutor = null;
+        }
+    }
+
+    private static boolean isLoopback(String bind) {
+        try {
+            return InetAddress.getByName(bind).isLoopbackAddress();
+        } catch (Throwable t) {
+            return false;
         }
     }
 
@@ -102,7 +124,7 @@ final class GatewayHttpServer {
             out.put("timestamp", System.currentTimeMillis());
             respondJson(exchange, 200, mapper.writeValueAsString(out));
         } catch (Throwable t) {
-            NeteaseExtension.warn("[GeyserNetease] HTTP /rooms 处理失败: " + t);
+            NeteaseExtension.warn("[Gateway] /rooms 处理失败: " + t);
             respondJson(exchange, 500, "{\"error\":\"internal error\"}");
         }
     }
@@ -116,7 +138,7 @@ final class GatewayHttpServer {
             }
             respondJson(exchange, 200, "{\"ok\":true,\"accounts\":" + accountCountSupplier.getAsInt() + "}");
         } catch (Throwable t) {
-            NeteaseExtension.warn("[GeyserNetease] HTTP /health 处理失败: " + t);
+            NeteaseExtension.warn("[Gateway] /health 处理失败: " + t);
             respondJson(exchange, 500, "{\"error\":\"internal error\"}");
         }
     }
@@ -146,7 +168,7 @@ final class GatewayHttpServer {
             }
             respondJson(exchange, 200, mapper.writeValueAsString(statusSupplier.get()));
         } catch (Throwable t) {
-            NeteaseExtension.warn("[GeyserNetease] HTTP /status 处理失败: " + t);
+            NeteaseExtension.warn("[Gateway] /status 处理失败: " + t);
             respondJson(exchange, 500, "{\"error\":\"internal error\"}");
         }
     }
@@ -171,13 +193,16 @@ final class GatewayHttpServer {
                 }
             }
         }
-        return expected.equals(token);
+        return MessageDigest.isEqual(expected.getBytes(StandardCharsets.UTF_8),
+            (token == null ? "" : token).getBytes(StandardCharsets.UTF_8));
     }
 
     private static void respondJson(HttpExchange exchange, int status, String json) throws IOException {
         byte[] bytes = json.getBytes(StandardCharsets.UTF_8);
         exchange.getResponseHeaders().set("Content-Type", "application/json; charset=utf-8");
         exchange.getResponseHeaders().set("Cache-Control", "no-store");
+        exchange.getResponseHeaders().set("X-Content-Type-Options", "nosniff");
+        exchange.getResponseHeaders().set("Referrer-Policy", "no-referrer");
         exchange.getResponseHeaders().set("Access-Control-Allow-Origin", "*");
         exchange.getResponseHeaders().set("Access-Control-Allow-Methods", "GET, OPTIONS");
         exchange.getResponseHeaders().set("Access-Control-Allow-Headers", "X-Webhook-Secret, Content-Type");

@@ -30,6 +30,24 @@ public final class NeteaseConfigSelfTest {
             "qqbot announce/reply-on-mention default true");
         check(defaults.gateway().qqbot.announceDeadTemplate != null
             && !defaults.gateway().qqbot.announceDeadTemplate.isBlank(), "qqbot announce-dead-template default");
+        check(defaults.configVersion() == NeteaseConfig.CURRENT_CONFIG_VERSION, "config-version default current");
+        check(defaults.gateway().qqbot.announceEvents != null && defaults.gateway().qqbot.announceEvents.size() == 5,
+            "qqbot announce-events default 5");
+        check(defaults.gateway().qqbot.announceEvents.contains("room_recovered")
+            && !defaults.gateway().qqbot.announceEvents.contains("room_closed"),
+            "qqbot announce-events quiet default");
+        check(defaults.gateway().qqbot.announceTemplate.contains("{event_label}"), "qqbot template has event_label");
+
+        java.util.Map<String, Object> legacy = new java.util.LinkedHashMap<>();
+        legacy.put("only-netease-clients", true);
+        check(NeteaseConfigLoader.configVersion(legacy) == 1, "missing config-version -> v1");
+        String migrated = NeteaseConfigLoader.migrateToV2("only-netease-clients: true\n", legacy);
+        check(migrated.startsWith("config-version: 2\n"), "migrate adds config-version 2");
+        check(migrated.contains("server-address: \"example.com:19132\"") && migrated.contains("gateway:"),
+            "migrate appends missing defaults");
+        NeteaseConfig migratedCfg = mapper.readValue(migrated, NeteaseConfig.class);
+        check(migratedCfg.configVersion() == 2, "migrated config-version readable");
+        check(migratedCfg.onlyNeteaseClients(), "migrate keeps user value");
 
         NeteaseConfig old = mapper.readValue("only-netease-clients: true\n", NeteaseConfig.class);
         check(old.onlyNeteaseClients(), "old config only-netease-clients");

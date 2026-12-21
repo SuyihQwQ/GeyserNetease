@@ -162,11 +162,14 @@ GRADLE_OPTS='-Dhttp.proxyHost=127.0.0.1 -Dhttp.proxyPort=10808 -Dhttps.proxyHost
 
 ## 配置
 
+> 配置文件结构版本：`config-version: 2`。旧配置自动迁移并备份（详见 [docs/CONFIG.md](docs/CONFIG.md)）。
+
 首次启动会在扩展目录生成 `config.yml`。完整模板见 [`src/main/resources/config.yml`](src/main/resources/config.yml)。
 
 ### 主配置
 
 ```yaml
+config-version: 2
 only-netease-clients: false
 disconnect-message: "This server only accepts NetEase clients."
 debug-mode: false
@@ -207,7 +210,8 @@ gateway:
     client-secret: ""
     group-openids: []
     announce: true
-    announce-template: "【GeyserNetEase】{account} 房间号：{room_id}"
+    announce-events: [room_alive, room_changed, room_recovered, room_recreated, room_dead]
+    announce-template: "【GeyserNetEase】{account} {event_label}：房间号 {room_id}（{room_name}）"
     announce-dead-template: "【GeyserNetEase】{account} 房间已失效，正在重新创建房间…"
     reply-on-mention: true
     reply-header: "当前可用房间"
@@ -242,12 +246,13 @@ gateway:
 - 房间失效/重建/登录失败重试都会写 `gateway/accounts/<id>/room.json`。
 - 连续失败（登录 / 凭据 / 房间运行）达到 `login-failure-limit` 后该账号会**关闭并报错**，不再无限重试；重试间隔按 `login-retry-base-seconds` 起指数退避。
 - 登录/凭据失败记为 `login_failed`，事件为 `account_error`，**不会当作 room_dead 推向 QQ 群**。
-- QQ 机器人只在房间创建/变更（`room_alive` / `room_changed`）和真正 `room_dead` 时公告；同一轮失败不会重复刷群；长时间无网关消息时心跳看门狗会自动重连。
-- **代理关闭 / `/geyser reload` 时**：仍存活的所有房间会先向 Webhook 与 QQ 群广播一次 `room_dead`（复用 `announce-dead-template`），再停止旧网关、重新创建房间。
+- QQ 机器人按 `announce-events` 发不同状态公告（默认 `room_alive` / `room_changed` / `room_recovered` / `room_recreated` / `room_dead`），模板用 `{event_label}` 显示状态；`room_closed` 默认不播，避免打扰。同一轮失败不会重复刷群；长时间无网关消息时心跳看门狗会自动重连。
+- **代理关闭 / `/geyser reload` 时**：仍存活的所有房间会向 Webhook 广播 `room_closed`（默认不播 QQ）；再停止旧网关、重新创建房间。
 - `room-name` 已移除：网易端无法可靠修改房间名，固定使用客户端内置标题「来和我一起玩吧！」。
 
 完整字段、HTTP 接口、Webhook/QQ 机器人和状态诊断见：
 
+- [docs/CONFIG.md](docs/CONFIG.md) — 配置结构版本与自动迁移说明
 - [docs/GATEWAY.md](docs/GATEWAY.md) — 网关、Webhook、HTTP 查询、`/status`、故障排查
 - [docs/QQBOT.md](docs/QQBOT.md) — QQ 官方机器人配置与行为
 - [docs/WEBHOOK.md](docs/WEBHOOK.md) — Webhook 事件、字段说明和接收示例

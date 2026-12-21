@@ -68,11 +68,13 @@ gateway:
     group-openids:
       - "B2C3D4E5F6A1B2C3D4E5F6A1B2C3D4E5"
 
-    # 房间创建 / 房间号变更时是否向上述群发送公告
+    # 房间公告总开关；具体发哪些类型由 announce-events 决定
     announce: true
-    # 公告文本模板，占位符见下表
-    announce-template: "【GeyserNetEase】{account} 房间号：{room_id}（{room_name}）"
-    # 房间失效（room_dead）时的公告模板
+    # 公告事件类型（默认 5 种，不包含 room_closed/room_update，避免打扰）
+    announce-events: [room_alive, room_changed, room_recovered, room_recreated, room_dead]
+    # 公告文本模板，占位符见下表；{event_label} 会自动填「房间可用/房间号已变更/…」
+    announce-template: "【GeyserNetEase】{account} {event_label}：房间号 {room_id}（{room_name}）"
+    # 房间失效（room_dead）专用模板
     announce-dead-template: "【GeyserNetEase】{account} 房间已失效，正在重新创建房间…"
 
     # 机器人在群里被 @ 时是否回复
@@ -95,8 +97,9 @@ gateway:
 | `app-id` | `""` | QQ 开放平台 AppID |
 | `client-secret` | `""` | QQ 开放平台 AppSecret |
 | `group-openids` | `[]` | 接收房间号公告的群 group_openid（可多个，YAML 列表） |
-| `announce` | `true` | `room_alive` / `room_changed` 时向上述群公告房间号 |
-| `announce-template` | `【GeyserNetEase】{account} 房间号：{room_id}（{room_name}）` | 公告文本模板 |
+| `announce` | `true` | 房间公告总开关 |
+| `announce-events` | `[room_alive, room_changed, room_recovered, room_recreated, room_dead]` | 公告事件白名单；可选 `room_alive` / `room_changed` / `room_recovered` / `room_recreated` / `room_dead` / `room_closed`，也支持 `all` / `*` |
+| `announce-template` | `【GeyserNetEase】{account} {event_label}：房间号 {room_id}（{room_name}）` | 公告文本模板（所有事件共用，不含特殊模板时） |
 | `announce-dead-template` | `【GeyserNetEase】{account} 房间已失效，正在重新创建房间…` | `room_dead` 失效公告模板；留空回退 `announce-template` |
 | `reply-on-mention` | `true` | 群里被 @ 时回复当前房间号（Markdown） |
 | `reply-header` | `当前可用房间` | @ 回复的 Markdown 第一行标题 |
@@ -111,6 +114,9 @@ gateway:
 | 占位符 | 说明 |
 |---|---|
 | `{account}` | 账号 `id` |
+| `{event}` | 事件 key（如 `room_changed`） |
+| `{event_label}` | 事件中文名（`房间可用` / `房间号已变更` / `房间已恢复` / `房间已重建` / `房间失效` / `房间已关闭`） |
+| `{old_room_id}` | 上一个房间号（`room_changed` 等事件可用，无则空） |
 | `{room_id}` | 房间号 |
 | `{room_name}` | 房间名称（固定为 `来和我一起玩吧！`，不可配置） |
 | `{target}` | Transfer 目标地址 |
@@ -131,29 +137,32 @@ reply-template: "{account}: {room_id}"
 
 ## 3. 行为说明
 
-### 3.1 房间变动公告
+### 3.1 房间状态公告
 
-网关每 2 秒轮询 `room.json`，当状态事件为以下两种时，向 `group-openids` 的每个群发送公告：
+网关每 2 秒轮询 `room.json`，对配置 `announce-events` 中的事件向 `group-openids` 的每个群发送公告。
+默认只播 5 种关键状态（`announce-events` 默认值不含 `room_closed`，避免重载/关服时刷群）：
 
-| 事件 | 是否公告 | 说明 |
+| 事件 | 默认公告 | 说明 |
 |---|---|---|
-| `room_alive` | ✅ | 房间首次创建成功；或从失效状态恢复 |
-| `room_changed` | ✅ | 房间号变化（重建后拿到新房间号） |
-| `room_dead` | ✅ | 真正有房间失效时公告；使用 `announce-dead-template`（原 `room_id` 为 0）。代理/服务器关闭或 `/geyser reload` 时也会对仍存活的房间广播一次 |
+| `room_alive` | ✅ | 首次拿到有效房间号 |
+| `room_changed` | ✅ | 房间号变化（非重建） |
+| `room_recovered` | ✅ | 失效后恢复 |
+| `room_recreated` | ✅ | 自动重建成功（recreations 增加） |
+| `room_dead` | ✅ | 真正有房间失效时公告；使用 `announce-dead-template` |
+| `room_closed` | ❌（可选） | 代理关闭/`/geyser reload`：仍存活房间的关闭通知，默认不播 |
 | `account_error` | ❌ | 登录/凭据失败（`login_failed`）或其他账号异常，**不广播到 QQ 群** |
-| `room_update` | ❌ | 不公告（房间号未变） |
+| `room_update` | ❌ | 不公告（房间号/状态未变） |
 
-- `room_dead` 只在“此前成功公告过存活房间”的账号真正失效时公告一次（使用 `announce-dead-template`）；
+- `room_dead` / `room_closed` 只在“此前成功公告过存活房间”的账号真正失效时公告一次；
   登录失败重试、启动时第一次读到的旧 `room_dead` 都不广播。
-- 代理/服务器关闭或 `/geyser reload` 时，会先为仍存活的房间发送 `room_dead` 并等待 QQ 发送队列 flush，再停止机器人；
-  重载后新房间创建成功会再发送一条 `room_alive`。
+- 需要“关服也通知”时把 `room_closed` 加进 `announce-events`；不需要的类型直接从列表删掉。
 - 登录/凭据失败会被记录为 `account_error`，尝试次数与退避见账号配置的
   `login-failure-limit` / `login-retry-base-seconds` / `login-retry-max-seconds`。
 - 多个群会依次发送；发送是异步的，不阻塞房间轮询。
 - 每个账号的房间公告都会带上 `{account}`（模板默认已包含，便于区分多账号）。
 - 公告是**主动消息**：受 QQ 开放平台频控限制（每个群每天有上限、时段限制 00:00–05:59 不可发）；
   并且需要群主/管理员在群机器人资料卡打开「机器人主动在群聊内发言」。
-- 若发送失败，日志会打印 `QQ 群消息发送失败 HTTP ... err_code=...`，不会重试。
+- 若发送失败，日志会打印 `QQBot 发送失败 ...`，不会重试。
 
 ### 3.2 @机器人回复
 

@@ -34,7 +34,7 @@ import java.net.InetSocketAddress;
 public class NeteaseExtension implements Extension {
 
     /** 构建标识：用于在服务器日志中确认运行的是哪个版本。 */
-    public static final String BUILD_TAG = "geyser2.12.2-netease898-20261221-vanilla-mapping";
+    public static final String BUILD_TAG = "geyser2.12.2-netease898-20261221-broadcast-config";
 
     public static ExtensionLogger LOG;
     public static NeteaseConfig CONFIG;
@@ -199,10 +199,9 @@ public class NeteaseExtension implements Extension {
     public void onPostInit(GeyserPostInitializeEvent event) {
         LOG = logger();
         CONFIG = NeteaseConfigLoader.load(this, NeteaseExtension.class);
-        LOG.info("[GeyserNetease] build " + BUILD_TAG + " (Geyser 2.12.2 / 网易协议 898)");
+        LOG.info("[GeyserNetease] " + BUILD_TAG);
         if (CONFIG != null && NeteaseConfig.DEFAULT_SERVER_ADDRESS.equals(CONFIG.serverAddress())) {
-            LOG.warning("请在扩展 config.yml 中把 server-address 改成你的真实地址（当前仍是示例值 "
-                + NeteaseConfig.DEFAULT_SERVER_ADDRESS + "），否则 Java 握手 hostname 可能为空。");
+            LOG.warning("[GeyserNetease] server-address 仍是示例值，请改成真实 host:port");
         }
 
         installVersionedRegistryFallbacks();
@@ -244,7 +243,7 @@ public class NeteaseExtension implements Extension {
             debug("[GeyserNetease] 已为网易协议 " + NeteaseCodecRegistry.supportedVersions()
                 + " 注册原版 Geyser 映射（BLOCKS/ITEMS/TAGS = " + fallbackVersion + "）");
         } catch (Throwable t) {
-            NeteaseExtension.error("Failed to install versioned registry fallbacks", t);
+            NeteaseExtension.error("注册表初始化失败", t);
         }
     }
 

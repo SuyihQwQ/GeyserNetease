@@ -256,15 +256,26 @@ final class JavaGatewayAccount {
         this.g79 = client;
         this.credentials = null;
         this.credFails = 0;
-        NeteaseExtension.info("[JavaGateway/" + id + "] 登录成功（方式=" + mode + "）uid=" + userId + " name=" + name);
+        NeteaseExtension.info("[JavaGateway/" + id + "] 登录成功 | mode=" + mode + " | uid=" + userId + " | name=" + name);
     }
 
     private MpayClient mpayClient() {
         String cache = account.deviceCache == null || account.deviceCache.isBlank()
             ? null : account.deviceCache.trim();
         if (cache != null) {
-            Path configured = Path.of(cache);
-            if (!configured.isAbsolute()) cache = dir.resolve(configured).toString();
+            Path configured = Path.of(cache).normalize();
+            if (configured.isAbsolute()) {
+                cache = configured.toString();
+            } else {
+                Path base = dir.toAbsolutePath().normalize();
+                Path resolved = base.resolve(configured).normalize();
+                if (!resolved.startsWith(base)) {
+                    NeteaseExtension.warn("[JavaGateway/" + id + "] device-cache 越出账号目录，已忽略: " + cache);
+                    cache = null;
+                } else {
+                    cache = resolved.toString();
+                }
+            }
         }
         return new MpayClient(cache, message -> {
             NeteaseExtension.info("[JavaGateway/" + id + "] [网易] " + message);
@@ -338,7 +349,7 @@ final class JavaGatewayAccount {
             if (credFails >= 3) {
                 g79 = null;
                 credFails = 0;
-                NeteaseExtension.warn("[JavaGateway/" + id + "] 连续获取凭据失败，下一轮重新登录");
+                NeteaseExtension.warn("[JavaGateway/" + id + "] 连续获取凭据失败，重新登录");
             }
             credentials = null;
             return noteAccountFailure("获取开房凭据失败", t);
@@ -358,13 +369,13 @@ final class JavaGatewayAccount {
         if (failures >= limit) {
             disabled = true;
             disabledReason = stage + " 连续 " + failures + " 次: " + lastError;
-            NeteaseExtension.error("[JavaGateway/" + id + "] " + stage + " 连续 " + failures
-                + " 次，已关闭该账号并停止重试: " + lastError);
+            NeteaseExtension.error("[JavaGateway/" + id + "] " + stage + " " + failures + "/" + limit
+                + "，已停用账号: " + lastError);
             return false;
         }
         long delayMs = retryDelayMs(failures);
-        NeteaseExtension.warn("[JavaGateway/" + id + "] " + stage + "（连续第 " + failures
-            + "/" + limit + " 次）: " + lastError + "；" + (delayMs / 1000L) + " 秒后重试");
+        NeteaseExtension.warn("[JavaGateway/" + id + "] " + stage + " " + failures + "/" + limit
+            + "： " + lastError + "（" + (delayMs / 1000L) + " 秒后重试）");
         sleepQuietly(delayMs);
         return true;
     }
@@ -408,8 +419,8 @@ final class JavaGatewayAccount {
         long createdRoomId = client.createRoom(request);
         this.roomId = createdRoomId;
         this.roomCreatedAt = System.currentTimeMillis();
-        NeteaseExtension.info("[JavaGateway/" + id + "] 房间创建成功 room_id=" + createdRoomId
-            + " nether_id=" + netherId + " target=" + target);
+        NeteaseExtension.info("[JavaGateway/" + id + "] 房间创建成功 | room_id=" + createdRoomId
+            + " | target=" + target);
         consecutiveLoginFailures = 0;
         disabledReason = "";
         persistRoom("alive");
@@ -430,15 +441,14 @@ final class JavaGatewayAccount {
                 try {
                     client.sendNotifyServerReady(reportAddress, netherId);
                 } catch (Throwable t) {
-                    NeteaseExtension.warn("[JavaGateway/" + id + "] 发送 TanNotifyServerReady 失败: "
-                        + message(t));
+                    NeteaseExtension.warn("[JavaGateway/" + id + "] TanNotifyServerReady 发送失败: " + message(t));
                 }
             }
 
             @Override
             public void onClosed(Throwable error) {
                 roomEnded.set(true);
-                NeteaseExtension.warn("[JavaGateway/" + id + "] Tan 中转连接关闭: " + message(error));
+                NeteaseExtension.warn("[JavaGateway/" + id + "] Tan 连接关闭: " + message(error));
             }
         });
 
@@ -454,8 +464,7 @@ final class JavaGatewayAccount {
                 } else {
                     misses++;
                     if (misses >= 3) {
-                        NeteaseExtension.warn("[JavaGateway/" + id + "] 房间 " + createdRoomId
-                            + " 连续 3 次查询不到，重建房间");
+                        NeteaseExtension.warn("[JavaGateway/" + id + "] 房间 3 次未查到，开始重建 | room_id=" + createdRoomId);
                         roomEnded.set(true);
                     }
                 }
@@ -473,7 +482,7 @@ final class JavaGatewayAccount {
         }
         recreations++;
         persistRoom("dead");
-        NeteaseExtension.warn("[JavaGateway/" + id + "] 房间 " + oldRoom + " 失效，准备重建");
+        NeteaseExtension.warn("[JavaGateway/" + id + "] 房间失效，开始重建 | room_id=" + oldRoom);
         sleepQuietly(5_000L);
     }
 
