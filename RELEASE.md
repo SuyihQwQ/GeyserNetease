@@ -19,6 +19,7 @@
 - 登录失败/凭据失败记为 `login_failed` → `account_error`，不当作 `room_dead`，不广播 QQ 群
 - QQ 机器人：仅对真正失效的房间发一次 `room_dead`；修复长连接空闲后离线（WebSocket 心跳看门狗、RESUME/IDENTIFY 重连、`RESUMED` 处理）
 - 修复 26.3 新增方块失败回退到石头的问题，黑曜石等原版旧方块保持自身映射
+- 映射全面改回原版 Geyser：网易协议 898 的 BlockMappings/ItemMappings/TAGS 直接复用 Geyser 2.12.2 的 26.70 默认表，不再使用 1.21.130 旧方块表/物品重映射/方块哈希；解决后端 1.21.11+（26.4）方块、生物等不兼容（见 docs/MAPPING.md）
 - 未知 `LevelSoundEvent`（26.3 新音效）降级为 `UNDEFINED`，避免网易 v898 codec 序列化崩溃踢人
 - Tan 补齐 `TanEnterRoomResponse`(3) / `TanLeaveRoomResponse`(5) / `TanKickOutResponse`(6)，未知服务端包不再抛异常
 - 修复 `/geyser reload` 不重新读取扩展 `config.yml`、不重启网关的问题

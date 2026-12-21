@@ -189,52 +189,25 @@ public class NetEaseUpstreamHandler extends UpstreamHandlerBase {
             }
         } catch (Exception e) { session.disconnect("disconnectionScreen.internalError.cantConnect"); NeteaseExtension.LOG.error("NetEase auth failed", e); return PacketSignal.HANDLED; }
 
-        int spoofedVersion = neteaseSession.protocolVersion();
-        BlockMappings shared;
+        // 全面使用原版 Geyser 的映射方法：不再克隆/改写 BlockMappings，也不再重映射到
+        // 1.21.130 旧方块表。BlockRegistries.BLOCKS 的 898 版本在 onPostInit 时直接登记为
+        // Geyser 默认 26.70（GameProtocol.DEFAULT_BEDROCK_PROTOCOL）的 BlockMappings，
+        // 与普通基岩版玩家走完全相同的 Java→Bedrock 方块/物品/标签映射流程。
+        int blockMappingVersion = neteaseSession.protocolVersion();
+        BlockMappings blockMappings;
         try {
-            shared = BlockRegistries.BLOCKS.forVersion(spoofedVersion);
+            blockMappings = BlockRegistries.BLOCKS.forVersion(blockMappingVersion);
         } catch (IllegalArgumentException e) {
-            // Geyser 2.12 只自带 26.x 的方块表，没有网易 1.21.130 对应的 898 表；
-            // 回退到 Geyser 默认（最新）方块表，网易客户端按哈希 ID 读取。
-            spoofedVersion = GameProtocol.DEFAULT_BEDROCK_PROTOCOL;
-            shared = BlockRegistries.BLOCKS.forVersion(spoofedVersion);
+            blockMappingVersion = GameProtocol.DEFAULT_BEDROCK_PROTOCOL;
+            blockMappings = BlockRegistries.BLOCKS.forVersion(blockMappingVersion);
         }
-        final int blockMappingVersion = spoofedVersion;
-        NeteaseExtension.debug("[GeyserNetease] 方块/物品映射版本: " + blockMappingVersion);
-        var blockMappings = shared;
-        try { blockMappings = nc.geyserext.netease.session.SpoofedUpstream.cloneBlockMappings(shared); }
-        catch (Throwable e) { NeteaseExtension.LOG.error("BlockMappings clone failed, using shared: " + e.getMessage()); }
+        NeteaseExtension.debug("[GeyserNetease] 方块/物品映射: 原版 Geyser 映射（version " + blockMappingVersion + "）");
         session.setBlockMappings(blockMappings);
-        // 方块仍按哈希 ID 使用回退表；物品必须使用按 1.21.130 runtime id 重映射的表。
         session.setItemMappings(Registries.ITEMS.forVersion(neteaseSession.protocolVersion()));
-
-        boolean patched = false;
-        try { patched = nc.geyserext.netease.session.SpoofedUpstream.patchAll(blockMappings); }
-        catch (Throwable e) { NeteaseExtension.LOG.error("BlockMappings Unsafe: " + e.getMessage()); }
-
-        int maxId = 0;
-        for (int i = 0; blockMappings.getDefinition(i) != null; i++) maxId = i;
-        int[] rtToHash = new int[maxId + 1];
-        boolean[] hValid = new boolean[maxId + 1];
-        try {
-            for (int i = 0; i <= maxId; i++) {
-                var block = blockMappings.getDefinition(i);
-                if (block instanceof org.geysermc.geyser.registry.type.GeyserBedrockBlock) {
-                    var gb = (org.geysermc.geyser.registry.type.GeyserBedrockBlock) block;
-                    if (gb.getState() != null) {
-                        rtToHash[i] = nc.geyserext.netease.util.NeteaseBlockFallback.hashState(gb.getState());
-                        hValid[i] = true;
-                    }
-                }
-            }
-        } catch (Throwable t) {
-            // 单个方块定义异常不应影响整局游戏，保留已构建的部分哈希表。
-            NeteaseExtension.LOG.error("Block hash table build failed", t);
-        }
 
         try {
             var spoofed = new nc.geyserext.netease.session.SpoofedUpstream(
-                session.getUpstream(), session.getUpstream().getSession(), rtToHash, hValid, patched,
+                session.getUpstream(), session.getUpstream().getSession(), new int[0], new boolean[0], false,
                 neteaseSession.uid(), session);
             java.lang.reflect.Field upF = org.geysermc.geyser.session.GeyserSession.class.getDeclaredField("upstream");
             upF.setAccessible(true); upF.set(session, spoofed);

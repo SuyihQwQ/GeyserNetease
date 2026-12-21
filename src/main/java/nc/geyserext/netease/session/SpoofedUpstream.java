@@ -177,11 +177,11 @@ public class SpoofedUpstream extends UpstreamSession {
         if (hashing) {
             if (p instanceof UpdateBlockPacket ub) ub.setDefinition(wrapDef(ub.getDefinition()));
             else if (p instanceof StartGamePacket sg) rewriteStartGame(sg);
+            fixEntityBlockMetadata(p);
         }
         if (p instanceof LevelSoundEventPacket ls) {
             rewriteUnsupportedSoundEvent(ls);
         }
-        fixEntityBlockMetadata(p);
         rewriteItemNames(p);
         return p;
     }

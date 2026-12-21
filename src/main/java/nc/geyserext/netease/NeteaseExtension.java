@@ -34,7 +34,7 @@ import java.net.InetSocketAddress;
 public class NeteaseExtension implements Extension {
 
     /** 构建标识：用于在服务器日志中确认运行的是哪个版本。 */
-    public static final String BUILD_TAG = "geyser2.12.2-netease898-20261221-netease-packets";
+    public static final String BUILD_TAG = "geyser2.12.2-netease898-20261221-vanilla-mapping";
 
     public static ExtensionLogger LOG;
     public static NeteaseConfig CONFIG;
@@ -234,21 +234,15 @@ public class NeteaseExtension implements Extension {
             VersionedRegistry rawTags = Registries.TAGS;
             Object tags = rawTags.forVersion(fallbackVersion);
             for (int version : NeteaseCodecRegistry.supportedVersions()) {
-                if (BlockRegistries.BLOCKS.get(version) == null) {
-                    BlockRegistries.BLOCKS.register(version, blockMappings);
-                }
-                if (Registries.ITEMS.get(version) == null) {
-                    Registries.ITEMS.register(version, itemMappings);
-                }
-                if (rawTags.get(version) == null) {
-                    rawTags.register(version, tags);
-                }
-                // 物品不能沿用 26.x 表：1.21.130 与 26.70 有 500+ 个 runtime id 不同，
-                // 必须按内置的 1.21.130 runtime_item_states 重新映射，否则合成/物品错乱。
-                NeteaseItemMappings.install(version, fallbackVersion);
+                // 直接使用原版 Geyser 的 BlockMappings / ItemMappings / TAGS（默认 26.70 协议版本），
+                // 不再安装 1.21.130 旧方块表、runtime_item_states 或 item_tags 重映射。
+                // 每次（包括 /geyser reload）都覆盖注册，避免遗留旧表。
+                BlockRegistries.BLOCKS.register(version, blockMappings);
+                Registries.ITEMS.register(version, itemMappings);
+                rawTags.register(version, tags);
             }
             debug("[GeyserNetease] 已为网易协议 " + NeteaseCodecRegistry.supportedVersions()
-                + " 注册版本化注册表回退（BLOCKS/TAGS 映射到 " + fallbackVersion + "，ITEMS 使用 1.21.130 重映射表）");
+                + " 注册原版 Geyser 映射（BLOCKS/ITEMS/TAGS = " + fallbackVersion + "）");
         } catch (Throwable t) {
             NeteaseExtension.error("Failed to install versioned registry fallbacks", t);
         }
