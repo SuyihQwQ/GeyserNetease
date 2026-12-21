@@ -50,6 +50,9 @@ public final class ClientTypeMarkerTranslator extends PacketTranslator<Clientbou
                     Key.key(CHANNEL),
                     PAYLOAD.getBytes(StandardCharsets.UTF_8)),
                 ProtocolState.CONFIGURATION);
+            // Floodgate Global API 不接受网易登录链，FloodgateSkinUploader 不会给网易玩家发皮肤；
+            // 把登录包里的 SkinData 转 64x64 PNG，经 hzl:skin 直接交给 HZL profile-skin。
+            NetEaseSkinBridge.sendFromClientData(session);
         } catch (Throwable t) {
             NeteaseExtension.debug("[GeyserNetease] 发送 " + CHANNEL + " 标记失败: " + t);
         }

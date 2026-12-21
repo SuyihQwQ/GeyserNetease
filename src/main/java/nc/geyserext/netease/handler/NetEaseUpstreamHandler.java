@@ -270,6 +270,14 @@ public class NetEaseUpstreamHandler extends UpstreamHandlerBase {
     }
 
     @Override
+    public PacketSignal handle(PlayerSkinPacket packet) {
+        if (neteaseSession != null && packet.getSkin() != null) {
+            NetEaseSkinBridge.sendFromSerializedSkin(session, packet.getSkin());
+        }
+        return defaultHandler(packet);
+    }
+
+    @Override
     public PacketSignal handle(ClientToServerHandshakePacket packet) {
         if (neteaseSession != null && neteaseSession.loginDeferred()) {
             neteaseSession.setLoginDeferred(false);

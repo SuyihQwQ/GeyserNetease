@@ -33,6 +33,7 @@
 - 配置结构版本 v2：`config-version: 2` 自动迁移 v1（备份 config.yml.v1.bak）、简化 config.yml 并增加注释；新增 `gateway.qqbot.announce-events`
 - 安全性/健壮性：非回环 HTTP 查询必须 token、常量时间比较、device-cache 路径限制、Webhook URL 校验、HTTP executor 与 shutdown hook 清理；日志统一 `[Gateway]`/`[QQBot]`/`[Webhook]` 前缀并精简
 - 修复 v1.11.0 误用原版 Geyser 26.70 方块/物品映射导致网易客户端方块全部乱套：恢复 1.21.130 block palette / item runtime id / 方块哈希回退映射（详见 docs/MAPPING.md）
+- 网易基岩皮肤：通过 `hzl:skin` 传给 HyperZoneLogin（64×64 PNG → HZL profile-skin/MineSkin → signed textures → 晚到广播），解决 Floodgate Global API 拒绝网易登录链导致 Java 玩家看不到网易玩家皮肤
 - 仅保留最新 Geyser 2.12.2 与网易协议 898 的 README / 文档
 
 ## 构建与验证
