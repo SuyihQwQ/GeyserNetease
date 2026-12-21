@@ -34,7 +34,7 @@ import java.net.InetSocketAddress;
 public class NeteaseExtension implements Extension {
 
     /** 构建标识：用于在服务器日志中确认运行的是哪个版本。 */
-    public static final String BUILD_TAG = "geyser2.12.2-netease898-20261221-broadcast-config";
+    public static final String BUILD_TAG = "geyser2.12.2-netease898-20261221-restore-mapping";
 
     public static ExtensionLogger LOG;
     public static NeteaseConfig CONFIG;
@@ -233,15 +233,21 @@ public class NeteaseExtension implements Extension {
             VersionedRegistry rawTags = Registries.TAGS;
             Object tags = rawTags.forVersion(fallbackVersion);
             for (int version : NeteaseCodecRegistry.supportedVersions()) {
-                // 直接使用原版 Geyser 的 BlockMappings / ItemMappings / TAGS（默认 26.70 协议版本），
-                // 不再安装 1.21.130 旧方块表、runtime_item_states 或 item_tags 重映射。
-                // 每次（包括 /geyser reload）都覆盖注册，避免遗留旧表。
-                BlockRegistries.BLOCKS.register(version, blockMappings);
-                Registries.ITEMS.register(version, itemMappings);
-                rawTags.register(version, tags);
+                if (BlockRegistries.BLOCKS.get(version) == null) {
+                    BlockRegistries.BLOCKS.register(version, blockMappings);
+                }
+                if (Registries.ITEMS.get(version) == null) {
+                    Registries.ITEMS.register(version, itemMappings);
+                }
+                if (rawTags.get(version) == null) {
+                    rawTags.register(version, tags);
+                }
+                // 网易 1.21.130 客户端的方块/物品 runtime id 与 Geyser 默认 26.70 表不一致，
+                // 必须保留内置的 1.21.130 方块/物品表回退，不能直接用原版 26.70 表。
+                NeteaseItemMappings.install(version, fallbackVersion);
             }
             debug("[GeyserNetease] 已为网易协议 " + NeteaseCodecRegistry.supportedVersions()
-                + " 注册原版 Geyser 映射（BLOCKS/ITEMS/TAGS = " + fallbackVersion + "）");
+                + " 注册版本化注册表回退（BLOCKS/TAGS 映射到 " + fallbackVersion + "，ITEMS 使用 1.21.130 重映射表）");
         } catch (Throwable t) {
             NeteaseExtension.error("注册表初始化失败", t);
         }

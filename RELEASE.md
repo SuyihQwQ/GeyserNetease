@@ -19,7 +19,6 @@
 - 登录失败/凭据失败记为 `login_failed` → `account_error`，不当作 `room_dead`，不广播 QQ 群
 - QQ 机器人：仅对真正失效的房间发一次 `room_dead`；修复长连接空闲后离线（WebSocket 心跳看门狗、RESUME/IDENTIFY 重连、`RESUMED` 处理）
 - 修复 26.3 新增方块失败回退到石头的问题，黑曜石等原版旧方块保持自身映射
-- 映射全面改回原版 Geyser：网易协议 898 的 BlockMappings/ItemMappings/TAGS 直接复用 Geyser 2.12.2 的 26.70 默认表，不再使用 1.21.130 旧方块表/物品重映射/方块哈希；解决后端 1.21.11+（26.4）方块、生物等不兼容（见 docs/MAPPING.md）
 - 未知 `LevelSoundEvent`（26.3 新音效）降级为 `UNDEFINED`，避免网易 v898 codec 序列化崩溃踢人
 - Tan 补齐 `TanEnterRoomResponse`(3) / `TanLeaveRoomResponse`(5) / `TanKickOutResponse`(6)，未知服务端包不再抛异常
 - 修复 `/geyser reload` 不重新读取扩展 `config.yml`、不重启网关的问题
@@ -33,6 +32,7 @@
 - QQ 机器人广播增加状态类型：`room_recovered` / `room_recreated` / `room_closed`（默认 `announce-events` 只播 5 种关键状态，不播 room_closed，不扰人）；支持 `{event_label}` 等占位符
 - 配置结构版本 v2：`config-version: 2` 自动迁移 v1（备份 config.yml.v1.bak）、简化 config.yml 并增加注释；新增 `gateway.qqbot.announce-events`
 - 安全性/健壮性：非回环 HTTP 查询必须 token、常量时间比较、device-cache 路径限制、Webhook URL 校验、HTTP executor 与 shutdown hook 清理；日志统一 `[Gateway]`/`[QQBot]`/`[Webhook]` 前缀并精简
+- 修复 v1.11.0 误用原版 Geyser 26.70 方块/物品映射导致网易客户端方块全部乱套：恢复 1.21.130 block palette / item runtime id / 方块哈希回退映射（详见 docs/MAPPING.md）
 - 仅保留最新 Geyser 2.12.2 与网易协议 898 的 README / 文档
 
 ## 构建与验证

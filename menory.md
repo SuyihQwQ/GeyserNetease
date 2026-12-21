@@ -11,7 +11,7 @@
   - Geyser **2.12.2**（扩展 API `2.12.2`，Java 21，bedrock-codec `3.0.0.Beta15`）
   - 网易 3.10 / 基岩版 1.21.130 / 协议 **898**（唯一 codec：`v898_netease`）
 - 旧 Geyser（2.9.x / 2.11.x）和旧网易协议 codec（630/686/766/819/860）已删除，不再维护。
-- 当前 build tag：`geyser2.12.2-netease898-20261221-broadcast-config`（版本 1.12.0）。
+- 当前 build tag：`geyser2.12.2-netease898-20261221-restore-mapping`（版本 1.12.1）。
 
 ## 构建与自检
 
@@ -37,10 +37,10 @@ cp build/libs/GeyserNeteaseExtension.jar dist/GeyserNeteaseExtension.jar
 
 ## 核心结构
 
-- `NeteaseExtension`：入口；`onPostInit` 加载配置、注册版本化注册表（BLOCKS/ITEMS/TAGS = 原版 Geyser 2259 默认映射）、装翻译器、启动内嵌网关、重绑 RakNet（协议 8/11）；`onPostReload` 重新读配置并重启网关。
-- `NetEaseUpstreamHandler`：网易登录流程；修正 `ServerAddress`；跳过 `ServerToClientHandshake`；直接使用原版 Geyser BlockMappings/ItemMappings 并注入 `SpoofedUpstream(hashing=false)`；补齐 `GameVersion=1.21.130`；Floodgate 兼容。
+- `NeteaseExtension`：入口；`onPostInit` 加载配置、注册版本化注册表回退（BLOCKS/TAGS 回退到 Geyser 2259，ITEMS 用 1.21.130 重映射）、装翻译器、启动内嵌网关、重绑 RakNet（协议 8/11）；`onPostReload` 重新读配置并重启网关。
+- `NetEaseUpstreamHandler`：网易登录流程；修正 `ServerAddress`；跳过 `ServerToClientHandshake`；克隆/改写 BlockMappings 并构建 `rtToHash`/方块哈希后注入 `SpoofedUpstream`；补齐 `GameVersion=1.21.130`；Floodgate 兼容。
 - `SpoofedUpstream`：StartGame 调色板改写、UpdateBlock 定义包装、实体方块元数据、物品名称/配方处理、未知音效降级。
-- 映射：全面使用原版 Geyser 2.12.2 的 BlockMappings/ItemMappings/TAGS（2259/26.70）。旧的 `NeteaseBlockFallback`/`NeteaseItemMappings`/`NeteaseItemFallback`/`NeteaseItemDisplayNames` 及 1.21.130 数据已停用（不调用）。见 docs/MAPPING.md。
+- `net/block` 兼容：`NeteaseBlockFallback`（黑曜石等原版旧方块保持自身映射；未知才 stone）、`NeteaseItemMappings`（runtime_item_states/creative_items/item_components/item_tags/fallback）、`NeteaseRecipeFix`。**必须启用**：网易 1.21.130 不能直接用 Geyser 26.70 默认表，否则方块全部乱套。见 docs/MAPPING.md。
 - `v898_netease`：唯一网易 codec；`netease/serializer` 为共享/私有包序列化器。
 - 内嵌纯 Java 网关：`gateway/`（`NeteaseGatewayManager`、`JavaGatewayAccount`、`GatewayQqBotService`、`auth/`、`tan/`、`protocol/`），已移除 Go 网关依赖。
 - 配置：`config.yml`（`only-netease-clients`、`disconnect-message`、`debug-mode`、`server-address`、`sniff`、`gateway.*`）；不再有 `text-extra-field`、`room-name`、`gateway.engine`/`gateway.binary`、`announce-cooldown-seconds`。
@@ -56,14 +56,14 @@ cp build/libs/GeyserNeteaseExtension.jar dist/GeyserNeteaseExtension.jar
 - Tan 服务端包：支持 ID 3/5/6；未知 ID 不抛异常，返回 `UnknownServerPacket`。
 - 未知 `SoundEvent` 降级为 `UNDEFINED`，避免 v898 codec 序列化崩溃踢人。
 - 网易私有协议包：0xC8–0xEC 共 25 个（见 docs/NETEASE_APK_REVERSE.md）；已注册 200/202/203/228/236 与 20 个 `NetEaseRawPacket` 占位（201/204-210/223-227/229-235）防 `UnknownPacket` NPE。236 SyncSkin 用 `SyncSkinPacket` 四轮交错条目+尾部 SerializedSkin；PlayerList 在 v819-898 的 ADD 后有 5 组网易尾部字段（新 `PlayerListSerializer_v898_NetEase`）。
-- 2026-12-21 映射重做：登录链路全面改用原版 Geyser 2259 BlockMappings/ItemMappings/TAGS（`NeteaseExtension.installVersionedRegistryFallbacks` 覆盖注册 898；`NetEaseUpstreamHandler` 不 clone/patch；`SpoofedUpstream hashing=false`）；不再调用 NeteaseItemMappings.install 和 NeteaseBlockFallback；旧 1.21.130 回退数据停用。
+- 2026-12-21 映射修复：v1.11.0 误改为原版 Geyser 26.70 映射导致网易客户端方块全部乱套，已恢复 1.21.130 回退链路（`NeteaseItemMappings.install` + clone/patchAll + hashing=true）。不要再次禁用。
 - QQ 广播类型：`GatewayRoomEvent` 枚举（room_alive / room_changed / room_recovered / room_recreated / room_dead / room_closed / account_error / room_update）。默认 `gateway.qqbot.announce-events` 只播 5 种关键状态（不含 room_closed）——不扰人；`{event_label}` `{event}` `{old_room_id}` 模板占位符让状态清楚。`room_closed` 用于代理关闭/重载（原误用 room_dead）。
 - 配置结构版本：`NeteaseConfig.CURRENT_CONFIG_VERSION=2`，config.yml 首行 `config-version: 2`；`NeteaseConfigLoader.load` 对无版本旧配置自动 v1→v2（备份 config.yml.v1.bak，补 config-version、缺失 server-address/sniff/gateway 默认块，原子写回，POSIX 新建 600）。`gateway.qqbot.announce-events` 为 v2 新字段。
 - 安全/健壮性：http-bind 非回环必须 http-token（否则拒绝启动）；token 常量时间比较；HTTP executor 关闭；device-cache 路径限制账号目录内；webhook URL 仅 http/https + 日志去 query；shutdown hook 可移除；详见 docs/SECURITY_AUDIT.md 与 docs/LOGGING.md。
 - 日志约定：`[Gateway]`/`[QQBot]`/`[Webhook]`/`[JavaGateway/id]` 前缀，INFO 一行结果，debug 才详细；docs/LOGGING.md。
 - 安装包 3.10.35.303118 / 更新包 3.10.37.303431：engineVersion 同为 3.10.0.300675，协议仍 898；更新包仅 37 新增 + 8 修改 assets（vanilla.mcp + ccui），无引擎/协议变化。
 - HyperZoneLogin（HZL）协作：`ClientTypeMarkerTranslator` 包装 `ClientboundLoginFinishedPacket` 翻译器，先调用 Geyser 默认 `JavaLoginFinishedTranslator`，再对 `SpoofedUpstream`（网易会话）在 CONFIGURATION 阶段发送 `ServerboundCustomPayloadPacket`：channel `hzl:client-type`、payload `netease`；国际基岩客户端不发送。HZL 侧 `ClientTypeMarkerHandler` 据此更新登录方式展示（FLOODGATE_NETEASE）。注册在 `NeteaseExtension.installTranslators()`，/geyser reload 会重新注册包装器。
-- 自定义物品定义：改回原版 Geyser 映射后直接使用 Geyser 的 ItemMappings（包含运行时注册的 customBlockItemDefinitions / customItemDefinitions），不再走 `NeteaseItemMappings.preserveCustomDefinitions()`。
+- 自定义物品定义：`NeteaseItemMappings.preserveCustomDefinitions()` 保留 Geyser 运行时注册的自定义方块/物品/头颅定义，随 `ItemComponentPacket` 下发，避免红块/缺贴图。
 - Java limbo ICE：`JavaLimboServer` 启动时通过 `pickLocalIpv4(target)` 选择本机 IPv4（优先 target 解析到的本机 IPv4，其次非 site-local，随后 site-local），设置 `NETHER_SERVER_ICE_ADDRESS=ip:0`，让 libdatachannel 只收集 IPv4 候选；等价于 Go 版的 `SetNetworkTypes(UDP4)`，避免无 IPv6 默认路由时 `juice: Send failed, errno=101` 最终报 `no network path`。`gateway.debug` 下会打印 ICE URL（不含用户名密码）供排查。
 - 死亡去重：`SpectatorRespawnTranslator` 对同一轮死亡的 `SetHealth<=0` 只放行一次；`DeathEventDedupTranslator` 对本地玩家的 `LIVING_DEATH` 与 `MAKE_POOF_PARTICLES` 各只放行一次，血量恢复（重生）时 `onAlive` 重置；`RespawnSyncTranslator` 收到客户端 `PlayerAction(RESPAWN)` 后通过 `onClientRespawnAck` 取消跨维度补发，防止客户端已正常重生后再次发 Respawn/MovePlayer。
 - Reload：`/geyser reload` 重新读取扩展 config.yml 并重启内嵌网关。

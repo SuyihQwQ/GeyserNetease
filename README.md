@@ -42,7 +42,7 @@
 | 方块哈希与官方不同 | `SpoofedUpstream` 重写方块 runtime ID、StartGame 调色板、实体元数据与 ConfirmSkin |
 | 客户端 `ServerAddress` 为 `":0"` | 修正为 `server-address`，避免 Java 握手 hostname 为空被代理静默断开 |
 | 客户端缺少 `GameVersion` | 补齐为 `1.21.130`，Floodgate 的 `%floodgate_version%` 可正常显示 |
-| 后端 26.4 与网易 1.21.130 内容不一致 | 全面使用原版 Geyser 2.12.2 的 BlockMappings / ItemMappings / TAGS（26.70 默认映射），不再使用 1.21.130 旧表回退（见 [docs/MAPPING.md](docs/MAPPING.md)） |
+| 26.3 新方块/物品/配方与 1.21.130 不一致 | 内置 1.21.130 block palette、物品/标签/组件/创造物品数据并做回退映射与配方过滤（见 [docs/MAPPING.md](docs/MAPPING.md)） |
 | 时间、重生、保活等客户端差异 | 内置 SetTime、旁观者重生、跨维度重生补发、KeepAlive 延迟回包等翻译器 |
 | 网易开房与房间号 | 扩展内置纯 Java 网关：登录 → x19/g79 → Tan 开房 → NetherNet limbo → Transfer 直连 |
 
@@ -323,7 +323,7 @@ bedrock:
 - 未知 `SoundEvent`（26.3 新增音效）降级为 `UNDEFINED`，避免网易 v898 codec 序列化崩溃
 - 网易私有包：补全 236 `SYNC_SKIN_PACKET`（`SyncSkinPacket` 四轮交错结构）与 20 个未知私有包占位
   `NetEaseRawPacket`（0xC9–0xEB 未注册 ID 不再触发 `PacketSerializeException`）；`PlayerListPacket` 补网易尾部字段
-- 方块/物品/标签/配方映射：全面使用原版 Geyser 2.12.2 的 BlockMappings / ItemMappings / TAGS（26.70 / 2259 默认映射）；不再使用 1.21.130 block palette、runtime_item_states、creative_items、item_components、item_tags 的旧表回退（见 docs/MAPPING.md）
+- 方块/物品/标签/配方兼容：内置 1.21.130 block palette、runtime_item_states、creative_items、item_components、item_tags 与 fallback 映射（不能直接使用 Geyser 26.70 默认表，否则网易客户端方块全部错乱，见 docs/MAPPING.md）
 - 死亡/重生：同一轮死亡只向客户端放行一次血量 0 与死亡事件（DEATH / DEATH_SMOKE_CLOUD），血量恢复后重置，避免死亡音效和粒子循环；客户端确认重生后取消跨维度补发
 - 网关 limbo ICE：绑定本机 IPv4（优先公网地址）只收集 IPv4 候选，解决无 IPv6 路由主机上 `juice` 向 IPv6 发包失败、NetherNet 报 `no network path`
 - 保留 Geyser 运行时注册的自定义方块/物品/头颅定义并随 `ItemComponentPacket` 下发，修复背包、箱子、Slimefun/自定义 GUI 中自定义物品显示为红块或缺失贴图
@@ -370,8 +370,9 @@ bedrock:
 > 若背包/GUI 里只有**自定义方块/自定义物品**显示红块/缺失贴图，而原版物品正常：`NeteaseItemMappings` 之前重建 `itemDefinitions` 时漏掉了 Geyser 运行时注册的自定义定义（7 个自定义方块 / 1 个自定义物品等）。现已保留并随 `ItemComponentPacket` 下发。若仍缺失，检查对应自定义内容扩展的资源包是否已发送并被客户端接受（`gateway`/`debug-mode` 日志中的 `ItemComponent` 数量应包含自定义定义）。
 
 - 确认使用最新 jar（build tag 见启动日志）
-- 已改为全面使用原版 Geyser 的 BlockMappings / ItemMappings（26.70 默认映射），不再使用 1.21.130 旧表回退
-- 确认 Geyser 为 2.12.2 且已使用最新 jar（build tag 见启动日志）；打开 `debug-mode: true` 可看到 `方块/物品映射: 原版 Geyser 映射` 日志
+- 打开 `debug-mode: true`，查看是否出现 `block fallback 未命中` 日志
+- 本扩展内置 1.21.130 方块/物品表；26.3 新增方块/物品会回退为语义接近的旧方块/物品，引用它们的配方会被过滤
+- ⚠️ 网易 898 客户端不能使用 Geyser 26.70 默认 BlockMappings（方块会全部错乱）；如出现全图方块异常请确认 jar 是恢复映射后的版本
 
 ### 7. 死亡时重复播放死亡音效/粒子
 
@@ -408,7 +409,7 @@ GeyserNetease/
 ├── src/main/java/org/cloudburstmc/protocol/bedrock/codec/
 │   ├── v898_netease/                               网易 898 codec 与序列化器
 │   └── netease/serializer/                         网易私有包与共享序列化器
-├── src/main/resources/                             extension.yml / config.yml / 旧 1.21.130 回退数据（已停用）
+├── src/main/resources/                             extension.yml / config.yml / 1.21.130 协议数据
 ├── src/test/java/                                  无 JUnit 自检
 ├── docs/                                           GATEWAY / QQBOT / WEBHOOK / 迁移记录
 ├── dist/GeyserNeteaseExtension.jar                 预编译扩展
@@ -431,7 +432,7 @@ A：可以，安装 Floodgate 2.2.x 即可。
 A：不支持。本仓库只保留 Geyser 2.12.2 + 网易 3.10/协议 898 适配，旧版本适配已移除。
 
 **Q：网易玩家进服后能玩所有内容吗？**
-A：大部分正常。网易特有内容（部分皮肤、商城物品等）可能无法完全兼容；方块/物品映射已全面改为原版 Geyser 映射（26.70）。
+A：大部分正常。网易特有内容（部分皮肤、商城物品等）可能无法完全兼容；26.3 新增方块/物品会回退到 1.21.130 可用项。
 
 **Q：这个扩展是官方的吗？**
 A：不是，是社区第三方扩展。
