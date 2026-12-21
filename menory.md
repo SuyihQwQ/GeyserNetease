@@ -11,7 +11,7 @@
   - Geyser **2.12.2**（扩展 API `2.12.2`，Java 21，bedrock-codec `3.0.0.Beta15`）
   - 网易 3.10 / 基岩版 1.21.130 / 协议 **898**（唯一 codec：`v898_netease`）
 - 旧 Geyser（2.9.x / 2.11.x）和旧网易协议 codec（630/686/766/819/860）已删除，不再维护。
-- 当前 build tag：`geyser2.12.2-netease898-20261221-netease-skin`（版本 1.13.0）。
+- 当前 build tag：`geyser2.12.2-netease898-20261222-skip-4d`（版本 1.13.1）。
 
 ## 构建与自检
 
@@ -63,6 +63,7 @@ cp build/libs/GeyserNeteaseExtension.jar dist/GeyserNeteaseExtension.jar
 - 安全/健壮性：http-bind 非回环必须 http-token（否则拒绝启动）；token 常量时间比较；HTTP executor 关闭；device-cache 路径限制账号目录内；webhook URL 仅 http/https + 日志去 query；shutdown hook 可移除；详见 docs/SECURITY_AUDIT.md 与 docs/LOGGING.md。
 - 日志约定：`[Gateway]`/`[QQBot]`/`[Webhook]`/`[JavaGateway/id]` 前缀，INFO 一行结果，debug 才详细；docs/LOGGING.md。
 - 安装包 3.10.35.303118 / 更新包 3.10.37.303431：engineVersion 同为 3.10.0.300675，协议仍 898；更新包仅 37 新增 + 8 修改 assets（vanilla.mcp + ccui），无引擎/协议变化。
+- 4D/persona 皮肤按原版 Geyser `SkinManager.handleBedrockSkin` 行为：`BedrockClientData.isPersonaSkin()`（及 PlayerSkinPacket `isPersona`/personaPieces）直接跳过，不转 PNG、不发 hzl:skin，Java 端回退默认皮肤。
 - 网易基岩皮肤：Floodgate 的 Global API 皮肤上传只接受 Mojang 链，网易链会被拒；GeyserNetease 在 `ClientTypeMarkerTranslator`（登录完成 CONFIGURATION）把 LoginPacket SkinData 转 64×64/64×32 PNG，通过 `hzl:skin` JSON `{v,model,width,height,png}` 交给 HZL `ProfileSkinService.acceptRawBedrockSkinAsync` → MineSkin `restoreUploaded` → signed textures → 缓存/晚到广播；`PlayerSkinPacket` 也转发。HZL 侧新增 `NetEaseSkinChannelHandler` 并由 profile-skin 模块注册 `api.net.clientChannelHandlers`。
 - HyperZoneLogin（HZL）协作：`ClientTypeMarkerTranslator` 包装 `ClientboundLoginFinishedPacket` 翻译器，先调用 Geyser 默认 `JavaLoginFinishedTranslator`，再对 `SpoofedUpstream`（网易会话）在 CONFIGURATION 阶段发送 `ServerboundCustomPayloadPacket`：channel `hzl:client-type`、payload `netease`；国际基岩客户端不发送。HZL 侧 `ClientTypeMarkerHandler` 据此更新登录方式展示（FLOODGATE_NETEASE）。注册在 `NeteaseExtension.installTranslators()`，/geyser reload 会重新注册包装器。
 - 自定义物品定义：`NeteaseItemMappings.preserveCustomDefinitions()` 保留 Geyser 运行时注册的自定义方块/物品/头颅定义，随 `ItemComponentPacket` 下发，避免红块/缺贴图。

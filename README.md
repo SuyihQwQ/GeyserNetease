@@ -328,7 +328,7 @@ bedrock:
 - 死亡/重生：同一轮死亡只向客户端放行一次血量 0 与死亡事件（DEATH / DEATH_SMOKE_CLOUD），血量恢复后重置，避免死亡音效和粒子循环；客户端确认重生后取消跨维度补发
 - 网关 limbo ICE：绑定本机 IPv4（优先公网地址）只收集 IPv4 候选，解决无 IPv6 路由主机上 `juice` 向 IPv6 发包失败、NetherNet 报 `no network path`
 - 保留 Geyser 运行时注册的自定义方块/物品/头颅定义并随 `ItemComponentPacket` 下发，修复背包、箱子、Slimefun/自定义 GUI 中自定义物品显示为红块或缺失贴图
-- 网易基岩皮肤：登录完成时把 LoginPacket `SkinData` 转 64×64 PNG 经 `hzl:skin` 发给 HyperZoneLogin，由 HZL 的 MineSkin 流程生成 signed textures 并广播（Floodgate Global API 不接受网易登录链）
+- 网易基岩皮肤：登录完成时把 LoginPacket `SkinData` 转 64×64 PNG 经 `hzl:skin` 发给 HyperZoneLogin，由 HZL 的 MineSkin 流程生成 signed textures 并广播（Floodgate Global API 不接受网易登录链）；4D/persona 皮肤按原版 Geyser 行为跳过，不转换
 
 参考实现：
 

@@ -45,6 +45,13 @@ public final class NetEaseSkinBridge {
         try {
             BedrockClientData data = session.getClientData();
             if (data == null || data.getSkinData() == null || data.getSkinData().length == 0) return;
+            // 与原版 Geyser SkinManager.handleBedrockSkin 保持一致：4D/persona 皮肤不写入 Java 皮肤，
+            // 由 Java 端按默认皮肤回退（Geyser 不会把 persona atlas 当普通 64x64 皮肤转换）。
+            if (data.isPersonaSkin()) {
+                NeteaseExtension.debug("[GeyserNetease] 跳过 4D/persona 皮肤（按原版 Geyser 行为） | "
+                    + data.getSkinImageWidth() + "x" + data.getSkinImageHeight());
+                return;
+            }
             sendSkin(session, data.getSkinData(), data.getSkinImageWidth(), data.getSkinImageHeight(),
                 data.getArmSize(), null);
         } catch (Throwable t) {
@@ -56,6 +63,10 @@ public final class NetEaseSkinBridge {
     public static void sendFromSerializedSkin(GeyserSession session, SerializedSkin skin) {
         try {
             if (skin == null || skin.getSkinData() == null) return;
+            if (skin.isPersona() || (skin.getPersonaPieces() != null && !skin.getPersonaPieces().isEmpty())) {
+                NeteaseExtension.debug("[GeyserNetease] 跳过 4D/persona 皮肤更新（按原版 Geyser 行为）");
+                return;
+            }
             ImageData image = skin.getSkinData();
             sendSkin(session, image.getImage(), image.getWidth(), image.getHeight(),
                 skin.getArmSize(), skin.getSkinResourcePatch());
