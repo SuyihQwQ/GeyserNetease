@@ -6,7 +6,6 @@
 package nc.geyserext.netease.handler;
 
 import nc.geyserext.netease.NeteaseExtension;
-import nc.geyserext.netease.util.NetEaseNames;
 import nc.geyserext.netease.config.NeteaseConfig;
 import nc.geyserext.netease.session.NeteaseSession;
 import nc.geyserext.netease.util.protocol.NeteaseCodecRegistry;
@@ -152,14 +151,8 @@ public class NetEaseUpstreamHandler extends UpstreamHandlerBase {
                 UUID javaUuid = toStableUUID(rawId, neteaseUid);
 
                 String xuid = String.valueOf(neteaseUid);
-                // Paper 1.20.5+ 只接受 [A-Za-z0-9_]{1,16}；网易显示名常含中文。
-                // 在进入 Floodgate/HZL 前统一转成稳定 ASCII 名，与 HZL JavaNameUtils 算法一致。
-                String javaName = NetEaseNames.sanitizeJavaName(name, neteaseUid);
-                if (!javaName.equals(name)) {
-                    NeteaseExtension.debug("[GeyserNetease] 网易名含 Java 非法字符，登录名改写: " + name + " -> " + javaName);
-                }
 
-                session.setAuthData(new AuthData(javaName, javaUuid, xuid, iat != null ? iat : -1, extra.minecraftId != null ? extra.minecraftId : ""));
+                session.setAuthData(new AuthData(name, javaUuid, xuid, iat != null ? iat : -1, extra.minecraftId != null ? extra.minecraftId : ""));
                 session.setCertChainData(chain.getChain());
 
                 String gameVersion = neteaseBedrockVersion(neteaseSession.protocolVersion());
@@ -186,7 +179,7 @@ public class NetEaseUpstreamHandler extends UpstreamHandlerBase {
                     }
                 }
                 if (session.getClientData() == null) {
-                    session.setClientData(buildFakeClientData(javaName, gameVersion));
+                    session.setClientData(buildFakeClientData(name, gameVersion));
                 } else {
                     patchServerAddress(session.getClientData());
                 }

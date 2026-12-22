@@ -135,9 +135,7 @@ GRADLE_OPTS='-Dhttp.proxyHost=127.0.0.1 -Dhttp.proxyPort=10808 -Dhttps.proxyHost
 - `nc.geyserext.netease.gateway.QqBotSelfTest`：QQ 机器人 Markdown/模板/事件
 - `nc.geyserext.netease.gateway.BlockFallbackSelfTest`：方块回退（黑曜石等）
 - `nc.geyserext.netease.handler.NetEaseSkinBridgeSelfTest`：网易 RGBA 皮肤 → hzl:skin JSON → 64×64 PNG 转换
-- `nc.geyserext.netease.util.NetEaseNamesSelfTest`：网易中文显示名 → Java 合法档案名
 - `nc.geyserext.netease.util.NeteaseRecipeFixSelfTest`：锻造台 SmithingTrim 配方进入统一列表
-- `nc.geyserext.netease.handler.PlayerPushTranslatorSelfTest`：玩家推挤速度公式
 
 ---
 

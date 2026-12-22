@@ -6,12 +6,12 @@
 ## 基线
 
 - 仓库：`SuyihQwQ/GeyserNetease`（当前同步目标）；原上游 `DHY0627/GeyserNetease`。
-- 扩展版本：`1.13.2`（`build.gradle.kts` 与 `src/main/resources/extension.yml` 保持一致）。
+- 扩展版本：`1.13.3`（`build.gradle.kts` 与 `src/main/resources/extension.yml` 保持一致）。
 - 仅支持**最新版本**：
   - Geyser **2.12.2**（扩展 API `2.12.2`，Java 21，bedrock-codec `3.0.0.Beta15`）
   - 网易 3.10 / 基岩版 1.21.130 / 协议 **898**（唯一 codec：`v898_netease`）
 - 旧 Geyser（2.9.x / 2.11.x）和旧网易协议 codec（630/686/766/819/860）已删除，不再维护。
-- 当前 build tag：`geyser2.12.2-netease898-20261222-name-recipe-push`（版本 1.13.2）。
+- 当前 build tag：`geyser2.12.2-netease898-20261222-recipe-elytra`（版本 1.13.3）。
 
 ## 构建与自检
 
@@ -34,9 +34,7 @@ cp build/libs/GeyserNeteaseExtension.jar dist/GeyserNeteaseExtension.jar
 #   nc.geyserext.netease.gateway.QqBotSelfTest
 #   nc.geyserext.netease.gateway.BlockFallbackSelfTest
 #   nc.geyserext.netease.handler.NetEaseSkinBridgeSelfTest
-#   nc.geyserext.netease.util.NetEaseNamesSelfTest
 #   nc.geyserext.netease.util.NeteaseRecipeFixSelfTest
-#   nc.geyserext.netease.handler.PlayerPushTranslatorSelfTest
 ```
 
 ## 核心结构
@@ -66,10 +64,9 @@ cp build/libs/GeyserNeteaseExtension.jar dist/GeyserNeteaseExtension.jar
 - 安全/健壮性：http-bind 非回环必须 http-token（否则拒绝启动）；token 常量时间比较；HTTP executor 关闭；device-cache 路径限制账号目录内；webhook URL 仅 http/https + 日志去 query；shutdown hook 可移除；详见 docs/SECURITY_AUDIT.md 与 docs/LOGGING.md。
 - 日志约定：`[Gateway]`/`[QQBot]`/`[Webhook]`/`[JavaGateway/id]` 前缀，INFO 一行结果，debug 才详细；docs/LOGGING.md。
 - 安装包 3.10.35.303118 / 更新包 3.10.37.303431：engineVersion 同为 3.10.0.300675，协议仍 898；更新包仅 37 新增 + 8 修改 assets（vanilla.mcp + ccui），无引擎/协议变化。
-- 网易显示名含中文/非法字符（如「投93」）→ Paper 1.21.11 `CraftPlayerProfile.createAuthLibProfile` 抛 `IllegalArgumentException: The name of the profile contains invalid characters`。`NetEaseNames.sanitizeJavaName(name, neteaseUid)` 在 `NetEaseUpstreamHandler` 生成 AuthData 前改写为 `[A-Za-z0-9_]{1,16}`（保留 ASCII、截 9 位 + UID 末 6 位 hex，如 投93→93_783ed2），HZL `JavaNameUtils.sanitize` 在 Floodgate normalize / ProfilePropertiesApply / LoginProfilePacketReplacer 同步兜底。
 - 网易锻造台：`CraftingDataSerializer_v465`（v898 实际 serializer）只写统一 `CraftingDataPacket.getCraftingData()`；`NeteaseRecipeFix` 之前漏 `getSmithingTrimData()` → 所有盔甲纹饰/锻造台配方丢失。现补 `unified.addAll(cd.getSmithingTrimData())` 并记录 smithing transform/trim recipe id 到 availableRecipeIds。
 - 鞘翅变唱片：`NeteaseItemMappings` 克隆 ItemMappings 时 `storedItems` 走 default 复制 26.70 的旧映射；`GliderUtils.toBedrockChest` 用 stale elytra definition(574→1.21.130 music_disc_cat) 注入。现从 newItems 重建 `StoredItemMappings`，elytra→603。
-- Java 推挤基岩玩家：Geyser 2.12.2 无 player collision push；`PlayerPushTranslator` 包装 `PlayerAuthInput` 翻译器，在每次输入后按 1.21.11 `Entity.push` 公式给本地玩家累加 motion 并发送 `SetEntityMotionPacket`（tick=packet.getTick()）。`SpoofedUpstream.rewrite` 同时给已有 self SetEntityMotionPacket tick=0 补 clientTicks。
+- 玩家推挤：保持原版 Geyser 行为，不实现 Java→Bedrock 的玩家碰撞推挤（Geyser #3702 未实现；中文名也保持原样，由后端 CnUsername 等补丁处理）。
 - 4D/persona 皮肤按原版 Geyser `SkinManager.handleBedrockSkin` 行为：`BedrockClientData.isPersonaSkin()`（及 PlayerSkinPacket `isPersona`/personaPieces）直接跳过，不转 PNG、不发 hzl:skin，Java 端回退默认皮肤。
 - 网易基岩皮肤：Floodgate 的 Global API 皮肤上传只接受 Mojang 链，网易链会被拒；GeyserNetease 在 `ClientTypeMarkerTranslator`（登录完成 CONFIGURATION）把 LoginPacket SkinData 转 64×64/64×32 PNG，通过 `hzl:skin` JSON `{v,model,width,height,png}` 交给 HZL `ProfileSkinService.acceptRawBedrockSkinAsync` → MineSkin `restoreUploaded` → signed textures → 缓存/晚到广播；`PlayerSkinPacket` 也转发。HZL 侧新增 `NetEaseSkinChannelHandler` 并由 profile-skin 模块注册 `api.net.clientChannelHandlers`。
 - HyperZoneLogin（HZL）协作：`ClientTypeMarkerTranslator` 包装 `ClientboundLoginFinishedPacket` 翻译器，先调用 Geyser 默认 `JavaLoginFinishedTranslator`，再对 `SpoofedUpstream`（网易会话）在 CONFIGURATION 阶段发送 `ServerboundCustomPayloadPacket`：channel `hzl:client-type`、payload `netease`；国际基岩客户端不发送。HZL 侧 `ClientTypeMarkerHandler` 据此更新登录方式展示（FLOODGATE_NETEASE）。注册在 `NeteaseExtension.installTranslators()`，/geyser reload 会重新注册包装器。

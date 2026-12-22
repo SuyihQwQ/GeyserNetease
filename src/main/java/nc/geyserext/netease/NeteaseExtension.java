@@ -21,7 +21,6 @@ import org.geysermc.geyser.registry.VersionedRegistry;
 import org.geysermc.geyser.network.bedrock.GameProtocol;
 import nc.geyserext.netease.util.protocol.NeteaseCodecRegistry;
 import nc.geyserext.netease.handler.KeepAliveTranslator;
-import nc.geyserext.netease.handler.PlayerPushTranslator;
 import nc.geyserext.netease.handler.ClientTypeMarkerTranslator;
 import nc.geyserext.netease.handler.DeathEventDedupTranslator;
 import nc.geyserext.netease.handler.RespawnSyncTranslator;
@@ -35,7 +34,7 @@ import java.net.InetSocketAddress;
 public class NeteaseExtension implements Extension {
 
     /** 构建标识：用于在服务器日志中确认运行的是哪个版本。 */
-    public static final String BUILD_TAG = "geyser2.12.2-netease898-20261222-name-recipe-push";
+    public static final String BUILD_TAG = "geyser2.12.2-netease898-20261222-recipe-elytra";
 
     public static ExtensionLogger LOG;
     public static NeteaseConfig CONFIG;
@@ -318,9 +317,6 @@ public class NeteaseExtension implements Extension {
             Registries.JAVA_PACKET_TRANSLATORS.register(
                 org.geysermc.mcprotocollib.protocol.packet.login.clientbound.ClientboundLoginFinishedPacket.class,
                 new ClientTypeMarkerTranslator());
-            // Geyser 2.12.2 没有 Java 玩家推挤 Bedrock 玩家的模拟（Geyser #3702）；
-            // 包装 PlayerAuthInput 翻译器，按原版 Entity.push 公式给本地 Bedrock 玩家补 motion。
-            PlayerPushTranslator.install();
         } catch (Throwable e) {
             error("Failed to install NetEase packet translators", e);
         }

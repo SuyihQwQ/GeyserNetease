@@ -33,10 +33,10 @@
 - 配置结构版本 v2：`config-version: 2` 自动迁移 v1（备份 config.yml.v1.bak）、简化 config.yml 并增加注释；新增 `gateway.qqbot.announce-events`
 - 安全性/健壮性：非回环 HTTP 查询必须 token、常量时间比较、device-cache 路径限制、Webhook URL 校验、HTTP executor 与 shutdown hook 清理；日志统一 `[Gateway]`/`[QQBot]`/`[Webhook]` 前缀并精简
 - 修复 v1.11.0 误用原版 Geyser 26.70 方块/物品映射导致网易客户端方块全部乱套：恢复 1.21.130 block palette / item runtime id / 方块哈希回退映射（详见 docs/MAPPING.md）
-- 修复网易中文显示名（如「投93」）导致 Paper 1.21.11 后端抛 `The name of the profile contains invalid characters` 无法登录：GeyserNetease 与 HZL 统一把非法名转为稳定 ASCII 合法名
+- 中文显示名保持原样（不转 ASCII）；Paper 1.21.11 的中文名校验由后端 CnUsername 等补丁处理
 - 修复网易锻造台不可用：`NeteaseRecipeFix` 把 `SmithingTrimRecipeData` 加回 v898 实际序列化的统一 craftingData 列表
 - 修复鞘翅变唱片：`NeteaseItemMappings` 重建 `StoredItemMappings`，不再沿用 26.70 的 elytra runtime id
-- 修复 Java 玩家无法推挤基岩玩家：`PlayerPushTranslator` 包装 PlayerAuthInput，按 1.21.11 原版公式补 self SetEntityMotionPacket（带 tick）
+- Java 玩家推挤基岩玩家保持原版 Geyser 行为（Geyser #3702 未实现，不做扩展侧模拟）
 - 4D/persona 皮肤按原版 Geyser 处理：检测到 `isPersonaSkin` 时跳过转换与 `hzl:skin` 发送，Java 玩家看到默认回退皮肤，不再把 256×256 persona atlas 误转成 64×64 花屏
 - 网易基岩皮肤：通过 `hzl:skin` 传给 HyperZoneLogin（64×64 PNG → HZL profile-skin/MineSkin → signed textures → 晚到广播），解决 Floodgate Global API 拒绝网易登录链导致 Java 玩家看不到网易玩家皮肤
 - 仅保留最新 Geyser 2.12.2 与网易协议 898 的 README / 文档
