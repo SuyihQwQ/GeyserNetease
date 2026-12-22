@@ -2,6 +2,9 @@
 
 让 **网易版 Minecraft（中国版基岩版）** 客户端通过 Geyser 加入你的服务器。
 
+> **推荐与 [SuyihQwQ/HyperzoneLogin](https://github.com/SuyihQwQ/HyperzoneLogin) 配合使用。**
+> 需要网易账号登录、统一档案系统、网易皮肤桥接（`hzl:client-type` / `hzl:skin`）与进服广播等完整代理功能时，推荐搭配该 HyperZoneLogin 分支使用。
+
 安装后，服务器可同时接受：
 
 - ✅ Java 版玩家
@@ -300,7 +303,7 @@ bedrock:
 
 扩展无需额外 Floodgate 配置；确保 Floodgate 插件已安装且 `key.pem` 两端一致。
 
-- **HyperZoneLogin（HZL）集成（可选）**：`hzl-integration: true` 时，登录完成进入 CONFIGURATION 阶段后，网易会话会额外发送
+- **HyperZoneLogin（HZL）集成（可选，推荐搭配 [SuyihQwQ/HyperzoneLogin](https://github.com/SuyihQwQ/HyperzoneLogin)）**：`hzl-integration: true` 时，登录完成进入 CONFIGURATION 阶段后，网易会话会额外发送
   `hzl:client-type` 插件消息（载荷 UTF-8 `netease`）和 `hzl:skin` 皮肤桥负载；国际基岩客户端不发送。
   HZL 据此在进服广播中区分“网易基岩版 / 国际基岩版”并接收网易皮肤。
   **不使用 HZL 的独立 Geyser 请设 `hzl-integration: false`**：扩展不引用任何 HZL 类，关闭后不会发送任何 `hzl:*` 负载，全部功能（映射/配方/4D 跳过等）照常独立运行。
