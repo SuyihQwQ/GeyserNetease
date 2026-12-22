@@ -44,7 +44,11 @@ public final class NetEaseSkinBridge {
     public static void sendFromClientData(GeyserSession session) {
         try {
             BedrockClientData data = session.getClientData();
-            if (data == null || data.getSkinData() == null || data.getSkinData().length == 0) return;
+            if (data == null) { NeteaseExtension.debug("[GeyserNetease] hzl:skin 跳过: 无 clientData"); return; }
+            if (data.getSkinData() == null || data.getSkinData().length == 0) {
+                NeteaseExtension.debug("[GeyserNetease] hzl:skin 跳过: SkinData 为空 | " + data.getSkinImageWidth() + "x" + data.getSkinImageHeight());
+                return;
+            }
             // 与原版 Geyser SkinManager.handleBedrockSkin 保持一致：4D/persona 皮肤不写入 Java 皮肤，
             // 由 Java 端按默认皮肤回退（Geyser 不会把 persona atlas 当普通 64x64 皮肤转换）。
             if (data.isPersonaSkin()) {
@@ -81,7 +85,8 @@ public final class NetEaseSkinBridge {
         if (payload == null) return;
         session.sendDownstreamPacket(new ServerboundCustomPayloadPacket(Key.key(CHANNEL), payload),
             ProtocolState.CONFIGURATION);
-        NeteaseExtension.debug("[GeyserNetease] 已发送 hzl:skin 网易皮肤 | " + payload.length + " bytes");
+        NeteaseExtension.debug("[GeyserNetease] 已发送 hzl:skin 网易皮肤 | " + width + "x" + height
+            + " -> 64x" + (width == height * 2 ? 32 : 64) + " | " + payload.length + " bytes");
     }
 
     /** 把 Bedrock RGBA 皮肤转为 HZL 接收的 JSON 负载；无效数据返回 null。 */

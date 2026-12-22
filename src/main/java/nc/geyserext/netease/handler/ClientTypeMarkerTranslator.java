@@ -54,7 +54,7 @@ public final class ClientTypeMarkerTranslator extends PacketTranslator<Clientbou
             // 把登录包里的 SkinData 转 64x64 PNG，经 hzl:skin 直接交给 HZL profile-skin。
             NetEaseSkinBridge.sendFromClientData(session);
         } catch (Throwable t) {
-            NeteaseExtension.debug("[GeyserNetease] 发送 " + CHANNEL + " 标记失败: " + t);
+            NeteaseExtension.debug("[GeyserNetease] 发送 " + CHANNEL + " 标记 / hzl:skin 失败: " + t);
         }
     }
 }

@@ -9,6 +9,8 @@ import org.cloudburstmc.protocol.bedrock.data.inventory.ItemData;
 import org.cloudburstmc.protocol.bedrock.data.inventory.crafting.RecipeUnlockingRequirement;
 import org.cloudburstmc.protocol.bedrock.data.inventory.crafting.recipe.ShapedRecipeData;
 import org.cloudburstmc.protocol.bedrock.data.inventory.crafting.recipe.ShapelessRecipeData;
+import org.cloudburstmc.protocol.bedrock.data.inventory.crafting.recipe.SmithingTransformRecipeData;
+import org.cloudburstmc.protocol.bedrock.data.inventory.crafting.recipe.SmithingTrimRecipeData;
 import org.cloudburstmc.protocol.bedrock.data.inventory.descriptor.DefaultDescriptor;
 import org.cloudburstmc.protocol.bedrock.data.inventory.descriptor.ItemDescriptorWithCount;
 import org.cloudburstmc.protocol.bedrock.packet.CraftingDataPacket;
@@ -94,6 +96,15 @@ public final class NeteaseRecipeFix {
         unified.addAll(cd.getShapelessChemistryData());
         unified.addAll(cd.getShapedChemistryData());
         unified.addAll(cd.getSmithingTransformData());
+        // v898 实际走 CraftingDataSerializer_v465：只序列化统一 craftingData 列表。
+        // 之前漏掉 SmithingTrimRecipeData，导致所有盔甲纹饰配方在网易客户端消失（锻造台不可用）。
+        unified.addAll(cd.getSmithingTrimData());
+        for (SmithingTransformRecipeData r : cd.getSmithingTransformData()) {
+            if (r != null) availableRecipeIds.add(r.getId());
+        }
+        for (SmithingTrimRecipeData r : cd.getSmithingTrimData()) {
+            if (r != null) availableRecipeIds.add(r.getId());
+        }
         return stats;
     }
 

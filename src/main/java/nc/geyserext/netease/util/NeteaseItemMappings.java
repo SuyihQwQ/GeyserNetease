@@ -26,6 +26,8 @@ import org.geysermc.geyser.registry.Registries;
 import org.geysermc.geyser.registry.VersionedRegistry;
 import org.geysermc.geyser.registry.type.ItemMapping;
 import org.geysermc.geyser.registry.type.ItemMappings;
+import org.geysermc.geyser.inventory.item.StoredItemMappings;
+import org.geysermc.geyser.item.type.Item;
 import sun.misc.Unsafe;
 
 import java.io.InputStream;
@@ -334,6 +336,14 @@ public final class NeteaseItemMappings {
         for (int i = 0; i < srcItems.length; i++) {
             newItems[i] = remapItemMapping(ctx, srcItems[i]);
         }
+        // StoredItemMappings 里缓存的是 Item 引用对应的 ItemMapping；必须从重映射后的 newItems 重建，
+        // 不能沿用 source 的 26.70 版本（否则 GliderUtils.toBedrockChest 用 26.70 的 elytra
+        // runtime id 574 注入，1.21.130 的 574 是 music_disc_cat，鞘翅会变成唱片）。
+        Map<Item, ItemMapping> newJavaItemToMapping = new HashMap<>();
+        for (ItemMapping m : newItems) {
+            if (m != null && m.getJavaItem() != null) newJavaItemToMapping.put(m.getJavaItem(), m);
+        }
+        StoredItemMappings newStoredItems = new StoredItemMappings(newJavaItemToMapping);
 
         ItemMapping lodestone = remapItemMapping(ctx, source.getLodestoneCompass());
 
@@ -459,6 +469,7 @@ public final class NeteaseItemMappings {
                 case "creativeItemGroups" -> U.putObject(copy, off, newCreativeGroups);
                 case "buckets" -> U.putObject(copy, off, newBuckets);
                 case "boats" -> U.putObject(copy, off, newBoats);
+                case "storedItems" -> U.putObject(copy, off, newStoredItems);
                 default -> U.putObject(copy, off, U.getObject(source, off));
             }
         }

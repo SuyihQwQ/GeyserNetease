@@ -183,6 +183,12 @@ public class SpoofedUpstream extends UpstreamSession {
         }
         fixEntityBlockMetadata(p);
         rewriteItemNames(p);
+        if (p instanceof SetEntityMotionPacket motion && geyserSession != null) {
+            var player = geyserSession.getPlayerEntity();
+            if (player != null && motion.getRuntimeEntityId() == player.geyserId() && motion.getTick() == 0) {
+                motion.setTick(geyserSession.getClientTicks());
+            }
+        }
         return p;
     }
 
