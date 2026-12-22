@@ -37,6 +37,8 @@ public final class NetEaseSkinBridgeSelfTest {
         BufferedImage hdImg = ImageIO.read(new ByteArrayInputStream(Base64.getDecoder().decode(hdRoot.get("png").asText())));
         check(hdImg.getWidth() == 64 && hdImg.getHeight() == 64, "hd scaled to 64x64");
         check(NetEaseSkinBridge.buildPayload(new byte[1], 64, 64, "wide", null) == null, "invalid rgba -> null");
+        check(NetEaseSkinBridge.buildPayload(new byte[1], Integer.MAX_VALUE, Integer.MAX_VALUE, "wide", null) == null,
+            "overflow dimensions rejected before allocation");
 
         System.out.println("NetEaseSkinBridgeSelfTest OK (" + checks + " checks)");
     }

@@ -37,6 +37,7 @@ public final class NetEaseSkinBridge {
     public static final String CHANNEL = "hzl:skin";
     private static final int PROTOCOL_VERSION = 1;
     private static final int MAX_JAVA_SKIN_SIDE = 64;
+    private static final int MAX_SOURCE_SKIN_SIDE = 1024;
 
     private NetEaseSkinBridge() {}
 
@@ -58,7 +59,7 @@ public final class NetEaseSkinBridge {
                 return;
             }
             sendSkin(session, data.getSkinData(), data.getSkinImageWidth(), data.getSkinImageHeight(),
-                data.getArmSize(), null);
+                data.getArmSize(), null, ProtocolState.CONFIGURATION);
         } catch (Throwable t) {
             NeteaseExtension.debug("[GeyserNetease] 发送 hzl:skin 失败: " + t.getMessage());
         }
@@ -75,25 +76,34 @@ public final class NetEaseSkinBridge {
             }
             ImageData image = skin.getSkinData();
             sendSkin(session, image.getImage(), image.getWidth(), image.getHeight(),
-                skin.getArmSize(), skin.getSkinResourcePatch());
+                skin.getArmSize(), skin.getSkinResourcePatch(), null);
         } catch (Throwable t) {
             NeteaseExtension.debug("[GeyserNetease] 发送 hzl:skin 失败: " + t.getMessage());
         }
     }
 
     private static void sendSkin(GeyserSession session, byte[] rgba, int width, int height,
-                                 String armSize, String resourcePatch) throws Exception {
+                                 String armSize, String resourcePatch, ProtocolState state) throws Exception {
         byte[] payload = buildPayload(rgba, width, height, armSize, resourcePatch);
         if (payload == null) return;
-        session.sendDownstreamPacket(new ServerboundCustomPayloadPacket(Key.key(CHANNEL), payload),
-            ProtocolState.CONFIGURATION);
+        ServerboundCustomPayloadPacket packet = new ServerboundCustomPayloadPacket(Key.key(CHANNEL), payload);
+        if (state == null) {
+            // 游戏中 PlayerSkinPacket 路径：此时 outbound state 是 GAME，必须走无 state 的发送重载；
+            // 传 ProtocolState.CONFIGURATION 会被 Geyser 的 state 校验静默丢弃。
+            session.sendDownstreamPacket(packet);
+        } else {
+            session.sendDownstreamPacket(packet, state);
+        }
         NeteaseExtension.debug("[GeyserNetease] 已发送 hzl:skin 网易皮肤 | " + width + "x" + height
             + " -> 64x" + (width == height * 2 ? 32 : 64) + " | " + payload.length + " bytes");
     }
 
     /** 把 Bedrock RGBA 皮肤转为 HZL 接收的 JSON 负载；无效数据返回 null。 */
     static byte[] buildPayload(byte[] rgba, int width, int height, String armSize, String resourcePatch) throws Exception {
-        if (rgba == null || width <= 0 || height <= 0 || rgba.length < width * height * 4) return null;
+        if (rgba == null || width <= 0 || height <= 0
+            || width > MAX_SOURCE_SKIN_SIDE || height > MAX_SOURCE_SKIN_SIDE) return null;
+        long required = (long) width * height * 4;
+        if (rgba.length < required) return null;
         BufferedImage source = rgbaToImage(rgba, width, height);
         if (source == null) return null;
 
