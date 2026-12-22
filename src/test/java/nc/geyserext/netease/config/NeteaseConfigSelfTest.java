@@ -22,6 +22,9 @@ public final class NeteaseConfigSelfTest {
         check("This server only accepts NetEase clients.".equals(defaults.disconnectMessage()), "disconnect-message default");
         check(NeteaseConfig.DEFAULT_SERVER_ADDRESS.equals(defaults.serverAddress()), "server-address default placeholder");
         check(!defaults.sniff(), "sniff default false");
+        check(defaults.hzlIntegration(), "hzl-integration default true for HZL compatibility");
+        NeteaseConfig standalone = mapper.readValue("hzl-integration: false\n", NeteaseConfig.class);
+        check(!standalone.hzlIntegration(), "hzl-integration can be disabled for standalone");
         check(defaults.gateway() != null && defaults.gateway().qqbot != null, "gateway.qqbot default block");
         check(!defaults.gateway().qqbot.enabled, "qqbot default disabled");
         check(defaults.gateway().qqbot.groupOpenids != null && defaults.gateway().qqbot.groupOpenids.isEmpty(),

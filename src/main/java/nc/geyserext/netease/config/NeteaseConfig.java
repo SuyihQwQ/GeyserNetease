@@ -31,6 +31,10 @@ public final class NeteaseConfig {
     /** 是否开启 Java 侧逐包嗅探（写入 geyser-netease-java.log）。 */
     @JsonProperty("sniff")
     private boolean sniff;
+    /** 是否发送 HyperZoneLogin（HZL）协作自定义负载（hzl:client-type / hzl:skin）。
+     * 默认 true 保持与 HZL 部署兼容；未安装 HZL 的独立 Geyser 可设 false。 */
+    @JsonProperty("hzl-integration")
+    private boolean hzlIntegration = true;
     /** 插件内嵌网关（多账号开房 + 房间号 webhook + 仅 Transfer 直连模式）。 */
     @JsonProperty("gateway")
     private NeteaseGatewayConfig gateway = new NeteaseGatewayConfig();
@@ -44,6 +48,7 @@ public final class NeteaseConfig {
             ? DEFAULT_SERVER_ADDRESS : serverAddress.trim();
     }
     public boolean sniff() { return sniff; }
+    public boolean hzlIntegration() { return hzlIntegration; }
     public NeteaseGatewayConfig gateway() {
         return gateway != null ? gateway : new NeteaseGatewayConfig();
     }

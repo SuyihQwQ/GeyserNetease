@@ -16,6 +16,9 @@ debug-mode: false
 server-address: "example.com:19132"
 # Java 逐包嗅探，排错用；true 会写 geyser-netease-java.log
 sniff: false
+# HyperZoneLogin（HZL）协作：发送 hzl:client-type / hzl:skin 自定义负载。
+# 未安装 HZL 的独立 Geyser 设为 false 即可完全关闭这两个负载（默认 true 不影响独立运行）。
+hzl-integration: true
 
 # ==================== 内嵌网易开房网关 ====================
 # 纯 Java 网关：登录 → 开房 → NetherNet limbo → Transfer 直达 target。

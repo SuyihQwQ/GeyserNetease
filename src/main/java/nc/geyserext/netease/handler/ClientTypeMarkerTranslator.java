@@ -39,7 +39,7 @@ public final class ClientTypeMarkerTranslator extends PacketTranslator<Clientbou
         // 先保留 Geyser 原有行为（实体/会话初始化、Floodgate 皮肤上传等）。
         new JavaLoginFinishedTranslator().translate(session, packet);
 
-        if (!(session.getUpstream() instanceof SpoofedUpstream)) {
+        if (!(session.getUpstream() instanceof SpoofedUpstream) || !NeteaseExtension.hzlIntegrationEnabled()) {
             return;
         }
         try {

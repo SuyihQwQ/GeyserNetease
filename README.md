@@ -177,6 +177,7 @@ disconnect-message: "This server only accepts NetEase clients."
 debug-mode: false
 server-address: "example.com:19132"
 sniff: false
+hzl-integration: true
 ```
 
 | 配置项 | 默认值 | 说明 |
@@ -186,6 +187,7 @@ sniff: false
 | `debug-mode` | `false` | 扩展详细日志（网易路径、方块/物品映射、翻译器等）；排错时打开 |
 | `server-address` | `example.com:19132` | ⚠️ 必须改为真实 `host:port`；用于修复网易客户端 `ServerAddress=":0"` |
 | `sniff` | `false` | Java 侧逐包嗅探（写入 `geyser-netease-java.log`）；排错用 |
+| `hzl-integration` | `true` | 是否发送 HyperZoneLogin（HZL）协作负载 `hzl:client-type` / `hzl:skin`；**不使用 HZL 的独立 Geyser 设 `false` 即可完全关闭，扩展不依赖 HZL 也能独立运行** |
 
 ### 插件内嵌纯 Java 网关
 
@@ -298,9 +300,10 @@ bedrock:
 
 扩展无需额外 Floodgate 配置；确保 Floodgate 插件已安装且 `key.pem` 两端一致。
 
-- **HyperZoneLogin（HZL）集成**：登录完成进入 CONFIGURATION 阶段后，网易会话会额外发送
-  `hzl:client-type` 插件消息（载荷 UTF-8 `netease`）；国际基岩客户端不发送。
-  HZL 据此在进服广播中区分“网易基岩版 / 国际基岩版”。
+- **HyperZoneLogin（HZL）集成（可选）**：`hzl-integration: true` 时，登录完成进入 CONFIGURATION 阶段后，网易会话会额外发送
+  `hzl:client-type` 插件消息（载荷 UTF-8 `netease`）和 `hzl:skin` 皮肤桥负载；国际基岩客户端不发送。
+  HZL 据此在进服广播中区分“网易基岩版 / 国际基岩版”并接收网易皮肤。
+  **不使用 HZL 的独立 Geyser 请设 `hzl-integration: false`**：扩展不引用任何 HZL 类，关闭后不会发送任何 `hzl:*` 负载，全部功能（映射/配方/4D 跳过等）照常独立运行。
 
 ---
 

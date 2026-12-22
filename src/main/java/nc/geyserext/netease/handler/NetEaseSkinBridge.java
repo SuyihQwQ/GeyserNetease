@@ -42,6 +42,7 @@ public final class NetEaseSkinBridge {
 
     /** 登录完成后从 Geyser 的 BedrockClientData 取网易客户端登录包里的皮肤。 */
     public static void sendFromClientData(GeyserSession session) {
+        if (!NeteaseExtension.hzlIntegrationEnabled()) return;
         try {
             BedrockClientData data = session.getClientData();
             if (data == null) { NeteaseExtension.debug("[GeyserNetease] hzl:skin 跳过: 无 clientData"); return; }
@@ -65,6 +66,7 @@ public final class NetEaseSkinBridge {
 
     /** 从客户端 PlayerSkinPacket 的 SerializedSkin 取皮肤并发送（登录后客户端主动更新皮肤时）。 */
     public static void sendFromSerializedSkin(GeyserSession session, SerializedSkin skin) {
+        if (!NeteaseExtension.hzlIntegrationEnabled()) return;
         try {
             if (skin == null || skin.getSkinData() == null) return;
             if (skin.isPersona() || (skin.getPersonaPieces() != null && !skin.getPersonaPieces().isEmpty())) {

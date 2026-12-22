@@ -20,6 +20,7 @@ disconnect-message: "This server only accepts NetEase clients."
 debug-mode: false
 server-address: "example.com:19132"
 sniff: false
+hzl-integration: true
 gateway:
   enabled: false
   accept-eula: false
@@ -37,6 +38,11 @@ gateway:
 
 默认 `config.yml` 只列常用字段；`gateway.webhook.*`、`gateway.qqbot.*`、账号全部可选字段见
 [GATEWAY.md](GATEWAY.md) 与 [QQBOT.md](QQBOT.md)。未写的字段使用配置类里的默认值。
+
+## 独立运行（不安装 HZL）
+
+`hzl-integration` 默认 `true` 仅为兼容 HyperZoneLogin（HZL）部署；不安装 HZL 的独立 Geyser 设 `hzl-integration: false` 即可完全关闭
+`hzl:client-type` / `hzl:skin` 两个自定义负载。扩展不引用任何 HZL 类，关闭后独立运行不受影响；即便误留 `true`，未知服务端 custom payload 也会被 Java 服务器忽略，且发送路径全部 try/catch。
 
 ## v1 → v2 要点
 

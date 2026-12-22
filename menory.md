@@ -6,12 +6,12 @@
 ## 基线
 
 - 仓库：`SuyihQwQ/GeyserNetease`（当前同步目标）；原上游 `DHY0627/GeyserNetease`。
-- 扩展版本：`1.13.3`（`build.gradle.kts` 与 `src/main/resources/extension.yml` 保持一致）。
+- 扩展版本：`1.13.4`（`build.gradle.kts` 与 `src/main/resources/extension.yml` 保持一致）。
 - 仅支持**最新版本**：
   - Geyser **2.12.2**（扩展 API `2.12.2`，Java 21，bedrock-codec `3.0.0.Beta15`）
   - 网易 3.10 / 基岩版 1.21.130 / 协议 **898**（唯一 codec：`v898_netease`）
 - 旧 Geyser（2.9.x / 2.11.x）和旧网易协议 codec（630/686/766/819/860）已删除，不再维护。
-- 当前 build tag：`geyser2.12.2-netease898-20261222-recipe-elytra`（版本 1.13.3）。
+- 当前 build tag：`geyser2.12.2-netease898-20261222-standalone`（版本 1.13.4）。
 
 ## 构建与自检
 
@@ -48,6 +48,8 @@ cp build/libs/GeyserNeteaseExtension.jar dist/GeyserNeteaseExtension.jar
 - 配置：`config.yml`（`only-netease-clients`、`disconnect-message`、`debug-mode`、`server-address`、`sniff`、`gateway.*`）；不再有 `text-extra-field`、`room-name`、`gateway.engine`/`gateway.binary`、`announce-cooldown-seconds`。
 
 ## 关键行为约定
+
+- 独立运行：`config.yml` 顶级 `hzl-integration`（默认 true，兼容 HZL 部署）；隐藏 HZL 的独立 Geyser 设 false 后跳过全部 `hzl:client-type` / `hzl:skin` 自定义负载。扩展不引用任何 HZL 类，所有 HZL 发送路径 try/catch；无 HZL 时独立功能（映射/配方/4D跳过）不受影响。
 
 - 账号失败：登录 / 凭据 / 房间运行失败统一计数并按 `login-retry-base-seconds` 指数退避，达到 `login-failure-limit` 后关闭账号并打 ERROR，不再重试；仅房间创建成功清零计数。
 - 失败状态：登录/凭据失败写 `room.json` 的 `status=login_failed` → 事件 `account_error`，**不算 `room_dead`，不广播 QQ**；只有真实房间失效才 `dead`/`room_dead`。
