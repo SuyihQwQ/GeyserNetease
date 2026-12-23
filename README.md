@@ -336,7 +336,7 @@ bedrock:
 - 方块/物品/标签/配方兼容：内置 1.21.130 block palette、runtime_item_states、creative_items、item_components、item_tags 与 fallback 映射（不能直接使用 Geyser 26.70 默认表，否则网易客户端方块全部错乱，见 docs/MAPPING.md）
 - 死亡/重生：同一轮死亡只向客户端放行一次血量 0 与死亡事件（DEATH / DEATH_SMOKE_CLOUD），血量恢复后重置，避免死亡音效和粒子循环；客户端确认重生后取消跨维度补发
 - 网关 limbo ICE：绑定本机 IPv4（优先公网地址）只收集 IPv4 候选，解决无 IPv6 路由主机上 `juice` 向 IPv6 发包失败、NetherNet 报 `no network path`
-- 保留 Geyser 运行时注册的自定义方块/物品/头颅定义（含非原版自定义物品 `customItemDefinitions`）并随 `ItemComponentPacket` 下发，修复背包、箱子、Slimefun/自定义 GUI 中自定义物品显示为红块或缺失贴图
+- 保留 Geyser 运行时注册的自定义方块/物品/头颅定义并随 `ItemComponentPacket` 下发，修复背包、箱子、Slimefun/自定义 GUI 中自定义物品显示为红块或缺失贴图
 - 网易基岩皮肤：登录完成时把 LoginPacket `SkinData` 转 64×64 PNG 经 `hzl:skin` 发给 HyperZoneLogin，由 HZL 的 MineSkin 流程生成 signed textures 并广播（Floodgate Global API 不接受网易登录链）；4D/persona 皮肤按原版 Geyser 行为跳过，不转换
 
 参考实现：
@@ -378,7 +378,7 @@ bedrock:
 
 ### 6. 方块/物品异常、合成栏变白、黑曜石被映射成其他方块
 
-> 若背包/GUI 里只有**自定义方块/自定义物品**显示红块/缺失贴图，而原版物品正常：`NeteaseItemMappings` 重建 `itemDefinitions` 时可能漏掉 Geyser 运行时注册的自定义定义，或把非 `minecraft:` 命名空间的自定义物品误回退成 barrier。现已保留自定义定义（含非原版 `customItemDefinitions`）并随 `ItemComponentPacket` 下发，且 `remapDef` 不再把自定义物品映射到 barrier。若仍缺失，检查对应自定义内容扩展的资源包是否已发送并被客户端接受（`gateway`/`debug-mode` 日志中的 `ItemComponent` 数量应包含自定义定义）。
+> 若背包/GUI 里只有**自定义方块/自定义物品**显示红块/缺失贴图，而原版物品正常：`NeteaseItemMappings` 之前重建 `itemDefinitions` 时漏掉了 Geyser 运行时注册的自定义定义（7 个自定义方块 / 1 个自定义物品等）。现已保留并随 `ItemComponentPacket` 下发。若仍缺失，检查对应自定义内容扩展的资源包是否已发送并被客户端接受（`gateway`/`debug-mode` 日志中的 `ItemComponent` 数量应包含自定义定义）。
 
 - 确认使用最新 jar（build tag 见启动日志）
 - 打开 `debug-mode: true`，查看是否出现 `block fallback 未命中` 日志
