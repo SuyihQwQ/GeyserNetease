@@ -305,7 +305,8 @@ bedrock:
 
 - **HyperZoneLogin（HZL）集成（可选，推荐搭配 [SuyihQwQ/HyperzoneLogin](https://github.com/SuyihQwQ/HyperzoneLogin)）**：`hzl-integration: true` 时，登录完成进入 CONFIGURATION 阶段后，网易会话会额外发送
   `hzl:client-type` 插件消息（载荷 UTF-8 `netease`）和 `hzl:skin` 皮肤桥负载；国际基岩客户端不发送。
-  HZL 据此在进服广播中区分“网易基岩版 / 国际基岩版”并接收网易皮肤。
+  HZL 据此在进服广播中区分“网易基岩版 / 国际基岩版”并接收网易皮肤。`hzl:client-type` 由 HZL 的独立 `floodgate-gn` 模块（`core.toml` 的 `modules.floodgate-gn`，默认启用）处理。
+  **后端尝试列表由 HZL 侧配置**：`[v-server.backend-attempt-list-override]` 的 `enabled` + `yggdrasil-official` / `yggdrasil-skin-site` / `floodgate-international` / `floodgate-netease` / `offline`（Velocity server 名，按顺序），GeyserNetease 不再提供 `gateway.accounts[].backend-routing` 也不再发送 `hzl:backend-route`。
   **不使用 HZL 的独立 Geyser 请设 `hzl-integration: false`**：扩展不引用任何 HZL 类，关闭后不会发送任何 `hzl:*` 负载，全部功能（映射/配方/4D 跳过等）照常独立运行。
 
 ---

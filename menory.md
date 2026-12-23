@@ -49,7 +49,7 @@ cp build/libs/GeyserNeteaseExtension.jar dist/GeyserNeteaseExtension.jar
 
 ## 关键行为约定
 
-- 房间后端尝试列表配置归 HZL 侧（用户自行维护）；GeyserNetease 1.14/1.15 的 `gateway.accounts[].backend-routing` 与 `hzl:backend-route` 发送已全部撤回删除。
+- 房间/登录方式后端尝试列表配置归 HZL 侧（用户 0288f13）：HZL `[v-server.backend-attempt-list-override]`（enabled 默认 false + yggdrasil-official/yggdrasil-skin-site/floodgate-international/floodgate-netease/offline）与独立 `floodgate-gn` 模块（处理 `hzl:client-type`、兼容 `hzl:backend-route`）。GeyserNetease 1.14/1.15 的 `gateway.accounts[].backend-routing` 与 `hzl:backend-route` 发送已全部撤回删除。
 
 - 独立运行：`config.yml` 顶级 `hzl-integration`（默认 true，兼容 HZL 部署）；隐藏 HZL 的独立 Geyser 设 false 后跳过全部 `hzl:client-type` / `hzl:skin` 自定义负载。扩展不引用任何 HZL 类，所有 HZL 发送路径 try/catch；无 HZL 时独立功能（映射/配方/4D跳过）不受影响。
 
