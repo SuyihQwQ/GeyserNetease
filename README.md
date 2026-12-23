@@ -28,7 +28,7 @@
 | 网易协议 codec | 仅 `v898_netease` |
 | Floodgate | 2.2.x（例如 2.2.5-SNAPSHOT） |
 | 平台 | Geyser Standalone / Velocity / BungeeCord / Spigot / Paper / Fabric / NeoForge |
-| 扩展版本 | 1.14.1 |
+| 扩展版本 | 1.15.0 |
 
 ---
 
@@ -68,12 +68,12 @@
 
 | 项 | 值 |
 |---|---|
-| 文件大小 | 3,674,778 字节（3589 KB） |
-| 构建时间 | 2026-12-23 20:39:17 |
-| SHA256 | `eaf4def288e619c671a55b3cfc43a2db3753da3d770e288afa936f57447892ff` |
+| 文件大小 | 3,674,986 字节（3589 KB） |
+| 构建时间 | 2026-12-23 21:02:38 |
+| SHA256 | `c1937089787e411c8989ce59950e875f1831bf4b5ac97b7af40fd6a50c1c93aa` |
 | 适配 Geyser | 2.12.2（扩展 API 2.12.2） |
 | 适配网易 | 3.10.x（1.21.130 / 协议 898，仅 v898） |
-| 扩展版本 | 1.14.1 |
+| 扩展版本 | 1.15.0 |
 
 `extension.yml`：
 
@@ -82,7 +82,7 @@ id: geyser-netease
 name: GeyserNetEase
 main: nc.geyserext.netease.NeteaseExtension
 api: 2.12.2
-version: 1.14.1
+version: 1.15.0
 authors: [EiluDick/ZDarkZ]
 ```
 
