@@ -282,11 +282,17 @@ public final class NeteaseItemMappings {
         java.util.function.Function<ItemDefinition, ItemDefinition> remapDef = def -> {
             if (def == null || def == ItemDefinition.AIR) return def;
             String id = def.getIdentifier();
+            // 自定义物品/方块物品（Geyser custom item / custom block item）不属于 1.21.130 原版表，
+            // 不能按未知 26.3 物品回退成 barrier；保留原定义及其 runtime id，由 ItemComponentPacket 下发。
+            boolean customDefinition = id != null && !id.startsWith("minecraft:");
             return newDefsByIdentifier.computeIfAbsent(id, k -> {
                 ItemDefinition oldDef = oldDefsByIdentifier.get(k);
                 if (oldDef != null) {
                     stats.mapped++;
                     return oldDef;
+                }
+                if (customDefinition) {
+                    return def;
                 }
                 stats.missing++;
                 stats.missingNames.add(k);
@@ -448,6 +454,18 @@ public final class NeteaseItemMappings {
         for (ItemDefinition d : oldDefsByIdentifier.values()) {
             put.invoke(newDefsMap, d.getRuntimeId(), d);
             oldRuntimeIds.add(d.getRuntimeId());
+        }
+        // 自定义物品/自定义方块物品定义：即使 remapDef 已保留定义，也必须确保进入新 itemDefinitions 表，
+        // 否则 ItemComponentPacket 不下发对应组件，背包/箱子/GUI 会显示缺失贴图或红块。
+        for (ItemMapping m : newItems) {
+            if (m == null) continue;
+            ItemDefinition d = m.getBedrockDefinition();
+            if (d == null || d == ItemDefinition.AIR) continue;
+            String ident = d.getIdentifier();
+            if (ident != null && !ident.startsWith("minecraft:")
+                    && oldRuntimeIds.add(d.getRuntimeId())) {
+                put.invoke(newDefsMap, d.getRuntimeId(), d);
+            }
         }
         // 保留 Geyser 运行时注册的自定义方块/物品/头颅定义（26.x 原版调色板之后分配的 runtime id）。
         // 这些定义不在 1.21.130 原版物品表里，但服务端插件/扩展会通过物品包下发它们；缺了就会红块/屏障。

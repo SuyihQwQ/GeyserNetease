@@ -6,7 +6,7 @@
 ## 基线
 
 - 仓库：`SuyihQwQ/GeyserNetease`（当前同步目标）；原上游 `DHY0627/GeyserNetease`。
-- 扩展版本：`1.13.6`（`build.gradle.kts` 与 `src/main/resources/extension.yml` 保持一致）。
+- 扩展版本：`1.13.7`（`build.gradle.kts` 与 `src/main/resources/extension.yml` 保持一致）。
 - 仅支持**最新版本**：
   - Geyser **2.12.2**（扩展 API `2.12.2`，Java 21，bedrock-codec `3.0.0.Beta15`）
   - 网易 3.10 / 基岩版 1.21.130 / 协议 **898**（唯一 codec：`v898_netease`）
@@ -48,6 +48,8 @@ cp build/libs/GeyserNeteaseExtension.jar dist/GeyserNeteaseExtension.jar
 - 配置：`config.yml`（`only-netease-clients`、`disconnect-message`、`debug-mode`、`server-address`、`sniff`、`gateway.*`）；不再有 `text-extra-field`、`room-name`、`gateway.engine`/`gateway.binary`、`announce-cooldown-seconds`。
 
 ## 关键行为约定
+
+- 房间独立后端路由：`gateway.accounts[].backend-routing`（`enabled` / `attempts` / `timeout-millis` / `fallback-target`）。关闭时完全沿用全局 `gateway.target` 与 `transfer-address` / `transfer-port`；开启后 `JavaLimboHandler` 在 Transfer 前按 `attempts` 顺序做 TCP connect 探测（`BackendRouter.select()`），选第一个可达地址发送 `TransferPacket`，全不可达按 `fallback-target` 回退全局 target（否则断开并记 `[JavaLimbo] 没有可用后端`）。`attempts` 直接作为 Transfer 地址，不套用全局 transfer 覆盖。
 
 - 独立运行：`config.yml` 顶级 `hzl-integration`（默认 true，兼容 HZL 部署）；隐藏 HZL 的独立 Geyser 设 false 后跳过全部 `hzl:client-type` / `hzl:skin` 自定义负载。扩展不引用任何 HZL 类，所有 HZL 发送路径 try/catch；无 HZL 时独立功能（映射/配方/4D跳过）不受影响。
 

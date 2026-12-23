@@ -57,6 +57,29 @@ public final class NeteaseConfigSelfTest {
         check(NeteaseConfig.DEFAULT_SERVER_ADDRESS.equals(old.serverAddress()), "old config server-address fallback");
         check(!old.sniff(), "old config sniff fallback false");
 
+        NeteaseConfig routed = mapper.readValue("""
+            gateway:
+              target: "fallback.example.com:19133"
+              accounts:
+                - id: "room-a"
+                  login-mode: "4399"
+                  username: "u"
+                  password: "p"
+                  backend-routing:
+                    enabled: true
+                    attempts:
+                      - "lobby-a.example.com:19133"
+                      - "lobby-b.example.com:19133"
+                    timeout-millis: 900
+                    fallback-target: false
+            """, NeteaseConfig.class);
+        check(routed.gateway().accounts.size() == 1, "backend-routing account parsed");
+        var routing = routed.gateway().accounts.get(0).backendRouting;
+        check(routing != null && routing.enabled, "backend-routing enabled parsed");
+        check(routing.attempts.size() == 2 && routing.attempts.get(0).equals("lobby-a.example.com:19133"),
+            "backend-routing attempts parsed");
+        check(routing.timeoutMillis == 900 && !routing.fallbackTarget, "backend-routing options parsed");
+
         NeteaseConfig custom = mapper.readValue(
             "server-address: mc.example.org:19132\nsniff: true\ndebug-mode: true\n",
             NeteaseConfig.class);

@@ -428,8 +428,13 @@ final class JavaGatewayAccount {
         NetEaseNetherNetSignaling signaling = new NetEaseNetherNetSignaling(
             hostNetherId, cred.userUniqueId(), cred.signalingServerAddress(),
             cred.signalingSeed(), cred.signalingTicket());
-        JavaLimboServer server = new JavaLimboServer(signaling, target,
-            global.transferAddress, global.transferPort, "1.21.130");
+        BackendRouter backendRouter = BackendRouter.create(account, global, target);
+        if (backendRouter.enabled()) {
+            NeteaseExtension.info("[JavaGateway/" + id + "] 房间独立后端路由已启用 | attempts="
+                + backendRouter.attempts().size() + " | fallback=" + (backendRouter.fallback() == null
+                ? "none" : backendRouter.fallback()));
+        }
+        JavaLimboServer server = new JavaLimboServer(signaling, target, backendRouter, "1.21.130");
         this.limbo = server;
         server.start();
 

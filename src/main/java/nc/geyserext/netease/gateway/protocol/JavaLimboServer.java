@@ -13,6 +13,7 @@ import io.netty.channel.nio.NioEventLoopGroup;
 import io.netty.channel.socket.nio.NioServerSocketChannel;
 import io.netty.util.concurrent.DefaultThreadFactory;
 import nc.geyserext.netease.NeteaseExtension;
+import nc.geyserext.netease.gateway.BackendRouter;
 import nc.geyserext.netease.util.protocol.NeteaseCodecRegistry;
 import org.cloudburstmc.netty.channel.nethernet.NetherNetChannelFactory;
 import org.cloudburstmc.netty.channel.nethernet.config.NetherChannelOption;
@@ -48,18 +49,16 @@ public final class JavaLimboServer {
 
     private final NetherNetServerSignaling signaling;
     private final String target;
-    private final String transferAddress;
-    private final int transferPort;
+    private final BackendRouter backendRouter;
     private final String gameVersion;
     private EventLoopGroup group;
     private Channel serverChannel;
 
     public JavaLimboServer(NetherNetServerSignaling signaling, String target,
-                           String transferAddress, int transferPort, String gameVersion) {
+                           BackendRouter backendRouter, String gameVersion) {
         this.signaling = signaling;
         this.target = target;
-        this.transferAddress = transferAddress;
-        this.transferPort = transferPort;
+        this.backendRouter = backendRouter;
         this.gameVersion = gameVersion == null || gameVersion.isBlank() ? "1.21.130" : gameVersion;
     }
 
@@ -173,7 +172,7 @@ public final class JavaLimboServer {
             session.setLogging(false);
             session.setCodec(NeteaseCodecRegistry.getCodec(898));
             session.setPacketHandler(new JavaLimboHandler(
-                session, gameVersion, target, transferAddress, transferPort));
+                session, gameVersion, target, backendRouter));
             String connectionId = "";
             try {
                 connectionId = session.getPeer().getChannel()

@@ -123,9 +123,43 @@ gateway:
 | `login-retry-base-seconds` | `30` | 登录失败后的首次重试等待秒数，之后按 2 倍指数退避 |
 | `login-retry-max-seconds` | `300` | 登录失败重试等待上限（秒） |
 | `webhook-url` | `""` | 可选：该账号单独使用的 Webhook URL；留空使用全局 `gateway.webhook.url` |
+| `backend-routing.enabled` | `false` | 可选：是否启用该房间独立后端路由；关闭时沿用全局 `gateway.target` |
+| `backend-routing.attempts` | `[]` | 后端尝试列表（按顺序 TCP 探测，第一个可达的用于 TransferPacket）；格式 `host:port` |
+| `backend-routing.timeout-millis` | `1500` | 单个后端 TCP 探测超时（毫秒） |
+| `backend-routing.fallback-target` | `true` | 尝试列表全部不可达时是否回退到全局 `gateway.target`（沿用 `transfer-address` / `transfer-port` 覆盖） |
 
 > `room-name` 已从账号配置中移除：网易端无法正常修改房间名称，房间名固定使用客户端内置标题「来和我一起玩吧！」。
 > 旧配置里残留的 `room-name` 字段会被忽略。
+
+### 2.3.1 房间独立后端路由
+
+默认所有房间的玩家都通过全局 `gateway.target` 做 Transfer。若希望**每个房间**把进入的玩家送到不同的后端，或按列表做故障转移，可在账号下配置 `backend-routing`：
+
+```yaml
+gateway:
+  target: "direct.example.com:19133"
+  accounts:
+    - id: "lobby-a"
+      enabled: true
+      # ...
+      backend-routing:
+        enabled: true
+        attempts:
+          - "direct-a.example.com:19133"   # 先探测这个
+          - "direct-b.example.com:19133"   # 不可达时再探测这个
+        timeout-millis: 1500
+        fallback-target: true               # 全部不可达时回退到全局 target
+```
+
+行为：
+
+- `enabled: false`（默认）：完全忽略 `attempts`，与旧版本一致使用全局 `gateway.target` 与 `transfer-address` / `transfer-port` 覆盖。
+- `enabled: true`：玩家在房间 limbo 完成资源包流程后，网关按 `attempts` 顺序对每个 `host:port` 做 TCP 连接探测（超时 `timeout-millis`），选中**第一个可达后端**并发送 `TransferPacket`。
+- 尝试列表全部不可达时：
+  - `fallback-target: true`：回退到全局 `gateway.target`（沿用全局 `transfer-address` / `transfer-port` 覆盖）；
+  - `fallback-target: false`：断开并记录 `[JavaLimbo] 没有可用后端`。
+- `attempts` 中的地址直接作为 Transfer 地址使用（不再套用全局 `transfer-address` / `transfer-port`）；格式 `host:port`，IPv6 使用 `[addr]:port`。
+- 每个房间独立判断；不同账号可配置不同后端列表。后端探测发生在玩家进入房间时，因此后端临时故障时后续玩家会自动尝试下一个。
 
 ### 2.4 登录方式说明
 

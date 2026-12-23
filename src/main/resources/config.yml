@@ -75,3 +75,13 @@ gateway:
       login-mode: "4399"
       username: ""
       password: ""
+      # 可选：该房间独立后端路由（默认关闭，沿用全局 gateway.target）。
+      # 开启后按 attempts 顺序 TCP 探测，使用第一个可达后端发送 TransferPacket；
+      # 全部不可达时按 fallback-target 回退到全局 gateway.target。
+      # backend-routing:
+      #   enabled: false
+      #   attempts:
+      #     - "lobby-a.example.com:19133"
+      #     - "lobby-b.example.com:19133"
+      #   timeout-millis: 1500
+      #   fallback-target: true
