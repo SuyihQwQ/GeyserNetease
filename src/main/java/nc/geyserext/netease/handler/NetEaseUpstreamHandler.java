@@ -6,6 +6,7 @@
 package nc.geyserext.netease.handler;
 
 import nc.geyserext.netease.NeteaseExtension;
+import nc.geyserext.netease.gateway.RoomBackendRouteRegistry;
 import nc.geyserext.netease.config.NeteaseConfig;
 import nc.geyserext.netease.session.NeteaseSession;
 import nc.geyserext.netease.util.protocol.NeteaseCodecRegistry;
@@ -151,6 +152,7 @@ public class NetEaseUpstreamHandler extends UpstreamHandlerBase {
                 UUID javaUuid = toStableUUID(rawId, neteaseUid);
 
                 String xuid = String.valueOf(neteaseUid);
+                neteaseSession.setBackendAttempts(RoomBackendRouteRegistry.take(name));
 
                 session.setAuthData(new AuthData(name, javaUuid, xuid, iat != null ? iat : -1, extra.minecraftId != null ? extra.minecraftId : ""));
                 session.setCertChainData(chain.getChain());
@@ -236,6 +238,7 @@ public class NetEaseUpstreamHandler extends UpstreamHandlerBase {
             var spoofed = new nc.geyserext.netease.session.SpoofedUpstream(
                 session.getUpstream(), session.getUpstream().getSession(), rtToHash, hValid, patched,
                 neteaseSession.uid(), session);
+            spoofed.setBackendAttempts(neteaseSession.backendAttempts());
             java.lang.reflect.Field upF = org.geysermc.geyser.session.GeyserSession.class.getDeclaredField("upstream");
             upF.setAccessible(true); upF.set(session, spoofed);
         } catch (Exception e) { NeteaseExtension.LOG.error("SpoofedUpstream inject failed: " + e.getMessage()); }

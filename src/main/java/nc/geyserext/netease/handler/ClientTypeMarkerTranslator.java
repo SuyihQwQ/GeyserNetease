@@ -16,6 +16,7 @@ import org.geysermc.mcprotocollib.protocol.packet.common.serverbound.Serverbound
 import org.geysermc.mcprotocollib.protocol.packet.login.clientbound.ClientboundLoginFinishedPacket;
 
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 
 /**
  * 登录完成翻译器包装：在保留 Geyser 默认行为的前提下，向代理插件标记网易客户端。
@@ -33,6 +34,8 @@ public final class ClientTypeMarkerTranslator extends PacketTranslator<Clientbou
     private static final String CHANNEL = "hzl:client-type";
     /** 代理插件约定：网易基岩客户端标记载荷。 */
     private static final String PAYLOAD = "netease";
+    /** 代理插件约定：房间 Velocity 后端尝试列表（每行一个 server 名）。 */
+    private static final String BACKEND_ROUTE_CHANNEL = "hzl:backend-route";
 
     @Override
     public void translate(GeyserSession session, ClientboundLoginFinishedPacket packet) {
@@ -50,6 +53,17 @@ public final class ClientTypeMarkerTranslator extends PacketTranslator<Clientbou
                     Key.key(CHANNEL),
                     PAYLOAD.getBytes(StandardCharsets.UTF_8)),
                 ProtocolState.CONFIGURATION);
+            // 房间独立 Velocity 后端尝试列表（gateway account 的 backend-routing.attempts），
+            // 每行一个 server 名；HZL 在放行玩家时按顺序尝试。
+            List<String> backendAttempts = ((SpoofedUpstream) session.getUpstream()).backendAttempts();
+            if (!backendAttempts.isEmpty()) {
+                String routePayload = String.join("\n", backendAttempts);
+                session.sendDownstreamPacket(
+                    new ServerboundCustomPayloadPacket(
+                        Key.key(BACKEND_ROUTE_CHANNEL),
+                        routePayload.getBytes(StandardCharsets.UTF_8)),
+                    ProtocolState.CONFIGURATION);
+            }
             // Floodgate Global API 不接受网易登录链，FloodgateSkinUploader 不会给网易玩家发皮肤；
             // 把登录包里的 SkinData 转 64x64 PNG，经 hzl:skin 直接交给 HZL profile-skin。
             NetEaseSkinBridge.sendFromClientData(session);

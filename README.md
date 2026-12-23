@@ -139,7 +139,7 @@ GRADLE_OPTS='-Dhttp.proxyHost=127.0.0.1 -Dhttp.proxyPort=10808 -Dhttps.proxyHost
 - `nc.geyserext.netease.gateway.BlockFallbackSelfTest`：方块回退（黑曜石等）
 - `nc.geyserext.netease.handler.NetEaseSkinBridgeSelfTest`：网易 RGBA 皮肤 → hzl:skin JSON → 64×64 PNG 转换
 - `nc.geyserext.netease.util.NeteaseRecipeFixSelfTest`：锻造台 SmithingTrim 配方进入统一列表
-- `nc.geyserext.netease.gateway.GatewayBackendRoutingSelfTest`：房间后端尝试列表解析、TCP 探测、回退全局 target
+- `nc.geyserext.netease.gateway.RoomBackendRouteRegistrySelfTest`：房间 Velocity 后端尝试列表登记/取出
 
 ---
 
@@ -251,7 +251,7 @@ gateway:
 要点：
 
 - 每个启用的账号创建独立房间；`id` 必须唯一。
-- 每个房间可选 `backend-routing`（默认关闭）：开启后按 `attempts` 顺序 TCP 探测后端并 Transfer 到第一个可达地址，全部不可达时可按 `fallback-target` 回退到全局 `gateway.target`；详见 [docs/GATEWAY.md](docs/GATEWAY.md)。
+- 每个房间可选 `backend-routing`（默认关闭，需配合 HZL）：`attempts` 填 Velocity `[servers]` 的 server 名，按顺序尝试连接初始后端；详见 [docs/GATEWAY.md](docs/GATEWAY.md)。
 - 房间失效/重建/登录失败重试都会写 `gateway/accounts/<id>/room.json`。
 - 连续失败（登录 / 凭据 / 房间运行）达到 `login-failure-limit` 后该账号会**关闭并报错**，不再无限重试；重试间隔按 `login-retry-base-seconds` 起指数退避。
 - 登录/凭据失败记为 `login_failed`，事件为 `account_error`，**不会当作 room_dead 推向 QQ 群**。

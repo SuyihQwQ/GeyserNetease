@@ -13,7 +13,6 @@ import io.netty.channel.nio.NioEventLoopGroup;
 import io.netty.channel.socket.nio.NioServerSocketChannel;
 import io.netty.util.concurrent.DefaultThreadFactory;
 import nc.geyserext.netease.NeteaseExtension;
-import nc.geyserext.netease.gateway.BackendRouter;
 import nc.geyserext.netease.util.protocol.NeteaseCodecRegistry;
 import org.cloudburstmc.netty.channel.nethernet.NetherNetChannelFactory;
 import org.cloudburstmc.netty.channel.nethernet.config.NetherChannelOption;
@@ -49,16 +48,21 @@ public final class JavaLimboServer {
 
     private final NetherNetServerSignaling signaling;
     private final String target;
-    private final BackendRouter backendRouter;
+    private final String transferAddress;
+    private final int transferPort;
+    private final List<String> backendAttempts;
     private final String gameVersion;
     private EventLoopGroup group;
     private Channel serverChannel;
 
     public JavaLimboServer(NetherNetServerSignaling signaling, String target,
-                           BackendRouter backendRouter, String gameVersion) {
+                           String transferAddress, int transferPort, String gameVersion,
+                           List<String> backendAttempts) {
         this.signaling = signaling;
         this.target = target;
-        this.backendRouter = backendRouter;
+        this.transferAddress = transferAddress;
+        this.transferPort = transferPort;
+        this.backendAttempts = backendAttempts == null ? List.of() : List.copyOf(backendAttempts);
         this.gameVersion = gameVersion == null || gameVersion.isBlank() ? "1.21.130" : gameVersion;
     }
 
@@ -172,7 +176,7 @@ public final class JavaLimboServer {
             session.setLogging(false);
             session.setCodec(NeteaseCodecRegistry.getCodec(898));
             session.setPacketHandler(new JavaLimboHandler(
-                session, gameVersion, target, backendRouter));
+                session, gameVersion, target, transferAddress, transferPort, backendAttempts));
             String connectionId = "";
             try {
                 connectionId = session.getPeer().getChannel()

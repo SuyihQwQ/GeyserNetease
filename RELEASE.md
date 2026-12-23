@@ -40,7 +40,7 @@
 - 4D/persona 皮肤按原版 Geyser 处理：检测到 `isPersonaSkin` 时跳过转换与 `hzl:skin` 发送，Java 玩家看到默认回退皮肤，不再把 256×256 persona atlas 误转成 64×64 花屏
 - 网易基岩皮肤：通过 `hzl:skin` 传给 HyperZoneLogin（64×64 PNG → HZL profile-skin/MineSkin → signed textures → 晚到广播），解决 Floodgate Global API 拒绝网易登录链导致 Java 玩家看不到网易玩家皮肤
 - 逻辑检查：修复游戏内 `PlayerSkinPacket` 的 `hzl:skin` 因 ProtocolState 不匹配被静默丢弃；`buildPayload` 尺寸用 long 并限制 1024 防溢出
-- 房间独立后端路由：新增 `gateway.accounts[].backend-routing`（开关 + `attempts` 后端尝试列表 + 超时/回退全局 target），玩家进入房间时按顺序 TCP 探测后端并 Transfer
+- 房间独立 Velocity 后端路由：新增 `gateway.accounts[].backend-routing`（开关 + `attempts` Velocity server 名列表），经 `hzl:backend-route` 交给 HZL 按顺序选择初始服务器
 - 独立运行：新增 `hzl-integration`（默认 true）；不装 HZL 的 Geyser 设 false 完全关闭 `hzl:client-type`/`hzl:skin` 自定义负载，扩展不引用 HZL 类
 - 仅保留最新 Geyser 2.12.2 与网易协议 898 的 README / 文档
 

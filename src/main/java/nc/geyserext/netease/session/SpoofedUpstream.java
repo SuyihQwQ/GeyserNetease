@@ -49,6 +49,7 @@ public class SpoofedUpstream extends UpstreamSession {
     private final boolean hashing;
     private final long neteaseUid;
     private final org.geysermc.geyser.session.GeyserSession geyserSession;
+    private volatile List<String> backendAttempts = List.of();
     private final Map<Integer, String> itemNamesByNetId = new HashMap<>();
     private boolean skinConfirmed;
     /** 网易客户端用哈希方块 ID；把 Geyser 的方块定义注册表包一层，避免实体元数据里的
@@ -77,6 +78,12 @@ public class SpoofedUpstream extends UpstreamSession {
     @Override public void disconnect(String r) { real.disconnect(r); }
     @Override public BedrockServerSession getSession() { return real.getSession(); }
     @Override public boolean isClosed() { return real.isClosed(); }
+
+    /** 本房间（gateway account）配置的 Velocity 后端尝试列表（server 名）。 */
+    public List<String> backendAttempts() { return backendAttempts; }
+    public void setBackendAttempts(List<String> attempts) {
+        this.backendAttempts = attempts == null ? List.of() : List.copyOf(attempts);
+    }
     @Override public void sendPacket(BedrockPacket p) {
         if (skipUnknownPacket(p)) return;
         if (dropGeyserUiText(p)) return;

@@ -123,21 +123,18 @@ gateway:
 | `login-retry-base-seconds` | `30` | 登录失败后的首次重试等待秒数，之后按 2 倍指数退避 |
 | `login-retry-max-seconds` | `300` | 登录失败重试等待上限（秒） |
 | `webhook-url` | `""` | 可选：该账号单独使用的 Webhook URL；留空使用全局 `gateway.webhook.url` |
-| `backend-routing.enabled` | `false` | 可选：是否启用该房间独立后端路由；关闭时沿用全局 `gateway.target` |
-| `backend-routing.attempts` | `[]` | 后端尝试列表（按顺序 TCP 探测，第一个可达的用于 TransferPacket）；格式 `host:port` |
-| `backend-routing.timeout-millis` | `1500` | 单个后端 TCP 探测超时（毫秒） |
-| `backend-routing.fallback-target` | `true` | 尝试列表全部不可达时是否回退到全局 `gateway.target`（沿用 `transfer-address` / `transfer-port` 覆盖） |
+| `backend-routing.enabled` | `false` | 可选：启用该房间的 Velocity 后端尝试列表；关闭时不影响 Velocity 原有初始选服 |
+| `backend-routing.attempts` | `[]` | Velocity 后端 server 名列表（`velocity.toml` 的 `[servers]` 注册名，按顺序尝试，如 `lobby`、`survival`） |
 
 > `room-name` 已从账号配置中移除：网易端无法正常修改房间名称，房间名固定使用客户端内置标题「来和我一起玩吧！」。
 > 旧配置里残留的 `room-name` 字段会被忽略。
 
-### 2.3.1 房间独立后端路由
+### 2.3.1 房间独立后端路由（Velocity 后端尝试列表）
 
-默认所有房间的玩家都通过全局 `gateway.target` 做 Transfer。若希望**每个房间**把进入的玩家送到不同的后端，或按列表做故障转移，可在账号下配置 `backend-routing`：
+默认玩家的初始服务器由 Velocity 自己的初始选服逻辑决定。若希望**每个房间**的玩家进入指定的 Velocity 后端，可在账号下配置 `backend-routing`：
 
 ```yaml
 gateway:
-  target: "direct.example.com:19133"
   accounts:
     - id: "lobby-a"
       enabled: true
@@ -145,21 +142,17 @@ gateway:
       backend-routing:
         enabled: true
         attempts:
-          - "direct-a.example.com:19133"   # 先探测这个
-          - "direct-b.example.com:19133"   # 不可达时再探测这个
-        timeout-millis: 1500
-        fallback-target: true               # 全部不可达时回退到全局 target
+          - "lobby"        # Velocity 中 [servers] 的 server 名，先尝试这个
+          - "survival"     # 连接失败时再尝试这个
 ```
 
 行为：
 
-- `enabled: false`（默认）：完全忽略 `attempts`，与旧版本一致使用全局 `gateway.target` 与 `transfer-address` / `transfer-port` 覆盖。
-- `enabled: true`：玩家在房间 limbo 完成资源包流程后，网关按 `attempts` 顺序对每个 `host:port` 做 TCP 连接探测（超时 `timeout-millis`），选中**第一个可达后端**并发送 `TransferPacket`。
-- 尝试列表全部不可达时：
-  - `fallback-target: true`：回退到全局 `gateway.target`（沿用全局 `transfer-address` / `transfer-port` 覆盖）；
-  - `fallback-target: false`：断开并记录 `[JavaLimbo] 没有可用后端`。
-- `attempts` 中的地址直接作为 Transfer 地址使用（不再套用全局 `transfer-address` / `transfer-port`）；格式 `host:port`，IPv6 使用 `[addr]:port`。
-- 每个房间独立判断；不同账号可配置不同后端列表。后端探测发生在玩家进入房间时，因此后端临时故障时后续玩家会自动尝试下一个。
+- `enabled: false`（默认）：不发送房间路由，完全走 Velocity 原有初始选服。
+- `enabled: true`：GeyserNetease 网关在玩家进入该房间的 limbo 登录时，把 `attempts` 列表通过 `hzl:backend-route` 自定义负载交给 HyperZoneLogin（HZL）。
+- HZL 在玩家放行、选择初始服务器时，按 `attempts` 顺序调用 Velocity 连接请求：第一个连接成功的 server 即为玩家的初始后端；连接失败则自动尝试下一个；全部失败时回退到 `PlayerChooseInitialServerEvent` 原本解析出的初始服务器。
+- `attempts` 填的是 **Velocity `velocity.toml` 的 `[servers]` 注册名**，不是 `host:port`，也不会改 `gateway.target` / `transfer-address` / `transfer-port` 的 Transfer 目标。
+- 每个房间（每个 `accounts` 项）独立配置；未配置的房间不发送 `hzl:backend-route`，走默认行为。
 
 ### 2.4 登录方式说明
 

@@ -67,18 +67,14 @@ public final class NeteaseConfigSelfTest {
                   password: "p"
                   backend-routing:
                     enabled: true
-                    attempts:
-                      - "lobby-a.example.com:19133"
-                      - "lobby-b.example.com:19133"
-                    timeout-millis: 900
-                    fallback-target: false
+                    attempts: ["lobby", "survival"]
             """, NeteaseConfig.class);
         check(routed.gateway().accounts.size() == 1, "backend-routing account parsed");
         var routing = routed.gateway().accounts.get(0).backendRouting;
         check(routing != null && routing.enabled, "backend-routing enabled parsed");
-        check(routing.attempts.size() == 2 && routing.attempts.get(0).equals("lobby-a.example.com:19133"),
-            "backend-routing attempts parsed");
-        check(routing.timeoutMillis == 900 && !routing.fallbackTarget, "backend-routing options parsed");
+        check(routing.attempts != null && routing.attempts.size() == 2
+            && "lobby".equals(routing.attempts.get(0)) && "survival".equals(routing.attempts.get(1)),
+            "backend-routing Velocity server names parsed");
 
         NeteaseConfig custom = mapper.readValue(
             "server-address: mc.example.org:19132\nsniff: true\ndebug-mode: true\n",

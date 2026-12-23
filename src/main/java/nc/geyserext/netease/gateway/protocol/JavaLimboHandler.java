@@ -8,7 +8,9 @@ package nc.geyserext.netease.gateway.protocol;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import nc.geyserext.netease.NeteaseExtension;
-import nc.geyserext.netease.gateway.BackendRouter;
+import nc.geyserext.netease.gateway.RoomBackendRouteRegistry;
+import org.cloudburstmc.protocol.bedrock.data.auth.CertificateChainPayload;
+import org.cloudburstmc.protocol.bedrock.util.NetEaseEncryptionUtils;
 import nc.geyserext.netease.util.protocol.NeteaseCodecRegistry;
 import org.cloudburstmc.netty.channel.nethernet.NetherNetChildChannel;
 import org.cloudburstmc.protocol.bedrock.BedrockServerSession;
@@ -29,6 +31,7 @@ import org.cloudburstmc.protocol.common.PacketSignal;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
+import java.util.List;
 import java.util.concurrent.TimeUnit;
 
 /**
@@ -48,14 +51,17 @@ final class JavaLimboHandler implements BedrockPacketHandler {
     private final String remoteAddress;
     private String gameVersion;
     private final String target;
-    private final BackendRouter backendRouter;
+    private final String transferAddress;
+    private final int transferPort;
+    private final List<String> backendAttempts;
     private boolean networkSettingsSent;
     private boolean loginReceived;
     private boolean resourceStackSent;
     private boolean transferSent;
 
     JavaLimboHandler(BedrockServerSession session, String gameVersion,
-                     String target, BackendRouter backendRouter) {
+                     String target, String transferAddress, int transferPort,
+                     List<String> backendAttempts) {
         this.session = session;
         String cid = "";
         try {
@@ -71,7 +77,25 @@ final class JavaLimboHandler implements BedrockPacketHandler {
         this.remoteAddress = addr;
         this.gameVersion = gameVersion == null || gameVersion.isBlank() ? LIMBO_VERSION : gameVersion;
         this.target = target;
-        this.backendRouter = backendRouter;
+        this.transferAddress = transferAddress;
+        this.transferPort = transferPort;
+        this.backendAttempts = backendAttempts == null ? List.of() : List.copyOf(backendAttempts);
+    }
+
+    /** 把本房间的 Velocity 后端尝试列表按玩家显示名暂存，供 GeyserNetease 登录时发给 HZL。 */
+    private void rememberBackendAttempts(LoginPacket packet) {
+        if (backendAttempts.isEmpty()) return;
+        try {
+            if (packet.getAuthPayload() instanceof CertificateChainPayload chain) {
+                var result = NetEaseEncryptionUtils.validateChain(chain);
+                String name = result.identityClaims().extraData.displayName;
+                if (name != null && !name.isBlank()) {
+                    RoomBackendRouteRegistry.remember(name, backendAttempts);
+                }
+            }
+        } catch (Throwable t) {
+            NeteaseExtension.gatewayDebug("[JavaLimbo] 记录房间后端尝试列表失败: " + t.getMessage() + " " + connTag());
+        }
     }
 
     private String connTag() {
@@ -100,6 +124,7 @@ final class JavaLimboHandler implements BedrockPacketHandler {
     public PacketSignal handle(LoginPacket packet) {
         if (!networkSettingsSent) return PacketSignal.HANDLED;
         loginReceived = true;
+        rememberBackendAttempts(packet);
         String clientVersion = parseClientGameVersion(packet);
         if (clientVersion != null && !clientVersion.isBlank()) gameVersion = clientVersion;
         NeteaseExtension.gatewayDebug("[JavaLimbo] 收到 Login（protocol=" + packet.getProtocolVersion()
@@ -191,19 +216,33 @@ final class JavaLimboHandler implements BedrockPacketHandler {
 
     private void sendStartGameAndTransfer() {
         if (transferSent) return;
-        BackendRouter.Endpoint endpoint = backendRouter == null ? null : backendRouter.select();
-        if (endpoint == null) {
-            NeteaseExtension.warn("[JavaLimbo] 没有可用后端: " + target + " " + connTag());
-            session.disconnect("No available backend");
+        String host = target;
+        int port = 0;
+        int split = target.lastIndexOf(':');
+        if (split > 0 && split < target.length() - 1) {
+            host = target.substring(0, split);
+            try {
+                port = Integer.parseInt(target.substring(split + 1));
+            } catch (Throwable ignored) {
+                port = 0;
+            }
+        }
+        if (transferAddress != null && !transferAddress.isBlank()) {
+            host = transferAddress.trim();
+        }
+        if (transferPort > 0) port = transferPort;
+        if (host == null || host.isBlank() || port <= 0) {
+            NeteaseExtension.warn("[JavaLimbo] Transfer 目标无效: " + target + " " + connTag());
+            session.disconnect("Invalid transfer target");
             return;
         }
 
         StartGamePacket start = JavaLimboPackets.startGame(gameVersion);
         session.sendPacket(start);
-        TransferPacket transfer = JavaLimboPackets.transfer(endpoint.host(), endpoint.port());
+        TransferPacket transfer = JavaLimboPackets.transfer(host, port);
         session.sendPacket(transfer);
         transferSent = true;
-        NeteaseExtension.info("[JavaLimbo] 已发送 limbo StartGame + TransferPacket -> " + endpoint
+        NeteaseExtension.info("[JavaLimbo] 已发送 limbo StartGame + TransferPacket -> " + host + ":" + port
             + " " + connTag());
         try {
             session.getPeer().getChannel().eventLoop().schedule(

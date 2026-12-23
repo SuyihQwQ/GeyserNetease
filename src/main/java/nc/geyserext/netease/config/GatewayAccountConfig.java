@@ -78,7 +78,7 @@ public final class GatewayAccountConfig {
     @JsonProperty("webhook-url")
     public String webhookUrl = "";
 
-    /** 可选：该房间独立后端路由（开关 + 后端尝试列表）；关闭时使用全局 gateway.target。 */
+    /** 可选：该房间的 Velocity 后端尝试列表；关闭时不影响 Velocity 原有初始选服。 */
     @JsonProperty("backend-routing")
     public GatewayBackendRoutingConfig backendRouting = new GatewayBackendRoutingConfig();
 
