@@ -50,19 +50,16 @@ public final class JavaLimboServer {
     private final String target;
     private final String transferAddress;
     private final int transferPort;
-    private final List<String> backendAttempts;
     private final String gameVersion;
     private EventLoopGroup group;
     private Channel serverChannel;
 
     public JavaLimboServer(NetherNetServerSignaling signaling, String target,
-                           String transferAddress, int transferPort, String gameVersion,
-                           List<String> backendAttempts) {
+                           String transferAddress, int transferPort, String gameVersion) {
         this.signaling = signaling;
         this.target = target;
         this.transferAddress = transferAddress;
         this.transferPort = transferPort;
-        this.backendAttempts = backendAttempts == null ? List.of() : List.copyOf(backendAttempts);
         this.gameVersion = gameVersion == null || gameVersion.isBlank() ? "1.21.130" : gameVersion;
     }
 
@@ -176,7 +173,7 @@ public final class JavaLimboServer {
             session.setLogging(false);
             session.setCodec(NeteaseCodecRegistry.getCodec(898));
             session.setPacketHandler(new JavaLimboHandler(
-                session, gameVersion, target, transferAddress, transferPort, backendAttempts));
+                session, gameVersion, target, transferAddress, transferPort));
             String connectionId = "";
             try {
                 connectionId = session.getPeer().getChannel()

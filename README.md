@@ -68,9 +68,9 @@
 
 | 项 | 值 |
 |---|---|
-| 文件大小 | 3,674,986 字节（3589 KB） |
-| 构建时间 | 2026-12-23 21:02:38 |
-| SHA256 | `c1937089787e411c8989ce59950e875f1831bf4b5ac97b7af40fd6a50c1c93aa` |
+| 文件大小 | 3,669,046 字节（3583 KB） |
+| 构建时间 | 2026-12-22 23:09:51 |
+| SHA256 | `4ed7f9f430611aeed12000c03f6d27e5f2e1168ef620f46185d01368ba52fb0a` |
 | 适配 Geyser | 2.12.2（扩展 API 2.12.2） |
 | 适配网易 | 3.10.x（1.21.130 / 协议 898，仅 v898） |
 | 扩展版本 | 1.15.0 |
@@ -139,7 +139,6 @@ GRADLE_OPTS='-Dhttp.proxyHost=127.0.0.1 -Dhttp.proxyPort=10808 -Dhttps.proxyHost
 - `nc.geyserext.netease.gateway.BlockFallbackSelfTest`：方块回退（黑曜石等）
 - `nc.geyserext.netease.handler.NetEaseSkinBridgeSelfTest`：网易 RGBA 皮肤 → hzl:skin JSON → 64×64 PNG 转换
 - `nc.geyserext.netease.util.NeteaseRecipeFixSelfTest`：锻造台 SmithingTrim 配方进入统一列表
-- `nc.geyserext.netease.gateway.RoomBackendRouteRegistrySelfTest`：房间 Velocity 后端尝试列表登记/取出
 
 ---
 
@@ -251,7 +250,6 @@ gateway:
 要点：
 
 - 每个启用的账号创建独立房间；`id` 必须唯一。
-- 每个房间可选 `backend-routing`（默认关闭，需配合 HZL）：`attempts` 填 Velocity `[servers]` 的 server 名，按顺序尝试连接初始后端；详见 [docs/GATEWAY.md](docs/GATEWAY.md)。
 - 房间失效/重建/登录失败重试都会写 `gateway/accounts/<id>/room.json`。
 - 连续失败（登录 / 凭据 / 房间运行）达到 `login-failure-limit` 后该账号会**关闭并报错**，不再无限重试；重试间隔按 `login-retry-base-seconds` 起指数退避。
 - 登录/凭据失败记为 `login_failed`，事件为 `account_error`，**不会当作 room_dead 推向 QQ 群**。

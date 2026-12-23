@@ -123,36 +123,9 @@ gateway:
 | `login-retry-base-seconds` | `30` | 登录失败后的首次重试等待秒数，之后按 2 倍指数退避 |
 | `login-retry-max-seconds` | `300` | 登录失败重试等待上限（秒） |
 | `webhook-url` | `""` | 可选：该账号单独使用的 Webhook URL；留空使用全局 `gateway.webhook.url` |
-| `backend-routing.enabled` | `false` | 可选：启用该房间的 Velocity 后端尝试列表；关闭时不影响 Velocity 原有初始选服 |
-| `backend-routing.attempts` | `[]` | Velocity 后端 server 名列表（`velocity.toml` 的 `[servers]` 注册名，按顺序尝试，如 `lobby`、`survival`） |
 
 > `room-name` 已从账号配置中移除：网易端无法正常修改房间名称，房间名固定使用客户端内置标题「来和我一起玩吧！」。
 > 旧配置里残留的 `room-name` 字段会被忽略。
-
-### 2.3.1 房间独立后端路由（Velocity 后端尝试列表）
-
-默认玩家的初始服务器由 Velocity 自己的初始选服逻辑决定。若希望**每个房间**的玩家进入指定的 Velocity 后端，可在账号下配置 `backend-routing`：
-
-```yaml
-gateway:
-  accounts:
-    - id: "lobby-a"
-      enabled: true
-      # ...
-      backend-routing:
-        enabled: true
-        attempts:
-          - "lobby"        # Velocity 中 [servers] 的 server 名，先尝试这个
-          - "survival"     # 连接失败时再尝试这个
-```
-
-行为：
-
-- `enabled: false`（默认）：不发送房间路由，完全走 Velocity 原有初始选服。
-- `enabled: true`：GeyserNetease 网关在玩家进入该房间的 limbo 登录时，把 `attempts` 列表通过 `hzl:backend-route` 自定义负载交给 HyperZoneLogin（HZL）。
-- HZL 在玩家放行、选择初始服务器时，按 `attempts` 顺序调用 Velocity 连接请求：第一个连接成功的 server 即为玩家的初始后端；连接失败则自动尝试下一个；全部失败时回退到 `PlayerChooseInitialServerEvent` 原本解析出的初始服务器。
-- `attempts` 填的是 **Velocity `velocity.toml` 的 `[servers]` 注册名**，不是 `host:port`，也不会改 `gateway.target` / `transfer-address` / `transfer-port` 的 Transfer 目标。
-- 每个房间（每个 `accounts` 项）独立配置；未配置的房间不发送 `hzl:backend-route`，走默认行为。
 
 ### 2.4 登录方式说明
 

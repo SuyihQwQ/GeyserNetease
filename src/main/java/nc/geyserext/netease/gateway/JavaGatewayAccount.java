@@ -27,7 +27,6 @@ import java.nio.file.Path;
 import java.security.SecureRandom;
 import java.time.Instant;
 import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
 
@@ -429,17 +428,8 @@ final class JavaGatewayAccount {
         NetEaseNetherNetSignaling signaling = new NetEaseNetherNetSignaling(
             hostNetherId, cred.userUniqueId(), cred.signalingServerAddress(),
             cred.signalingSeed(), cred.signalingTicket());
-        List<String> roomBackendAttempts = List.of();
-        if (account.backendRouting != null && account.backendRouting.enabled
-                && account.backendRouting.attempts != null) {
-            roomBackendAttempts = account.backendRouting.attempts.stream()
-                .filter(a -> a != null && !a.isBlank()).map(String::trim).distinct().toList();
-        }
-        if (!roomBackendAttempts.isEmpty()) {
-            NeteaseExtension.info("[JavaGateway/" + id + "] 房间 Velocity 后端尝试列表: " + roomBackendAttempts);
-        }
         JavaLimboServer server = new JavaLimboServer(signaling, target,
-            global.transferAddress, global.transferPort, "1.21.130", roomBackendAttempts);
+            global.transferAddress, global.transferPort, "1.21.130");
         this.limbo = server;
         server.start();
 

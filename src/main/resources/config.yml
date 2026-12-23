@@ -75,8 +75,3 @@ gateway:
       login-mode: "4399"
       username: ""
       password: ""
-      # 可选：该房间的 Velocity 后端尝试列表（server 名，按顺序；需安装 HZL）。
-      # 填 velocity.toml [servers] 的注册名（不是 host:port）；hzl:backend-route 交给 HZL 选初始服。
-      # backend-routing:
-      #   enabled: false
-      #   attempts: ["lobby", "survival"]

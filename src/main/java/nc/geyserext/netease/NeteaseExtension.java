@@ -34,7 +34,7 @@ import java.net.InetSocketAddress;
 public class NeteaseExtension implements Extension {
 
     /** 构建标识：用于在服务器日志中确认运行的是哪个版本。 */
-    public static final String BUILD_TAG = "geyser2.12.2-netease898-20261223-velocity-backend";
+    public static final String BUILD_TAG = "geyser2.12.2-netease898-20261223-route-removed";
 
     public static ExtensionLogger LOG;
     public static NeteaseConfig CONFIG;

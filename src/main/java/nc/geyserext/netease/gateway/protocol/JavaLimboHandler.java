@@ -8,9 +8,6 @@ package nc.geyserext.netease.gateway.protocol;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import nc.geyserext.netease.NeteaseExtension;
-import nc.geyserext.netease.gateway.RoomBackendRouteRegistry;
-import org.cloudburstmc.protocol.bedrock.data.auth.CertificateChainPayload;
-import org.cloudburstmc.protocol.bedrock.util.NetEaseEncryptionUtils;
 import nc.geyserext.netease.util.protocol.NeteaseCodecRegistry;
 import org.cloudburstmc.netty.channel.nethernet.NetherNetChildChannel;
 import org.cloudburstmc.protocol.bedrock.BedrockServerSession;
@@ -31,7 +28,6 @@ import org.cloudburstmc.protocol.common.PacketSignal;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
-import java.util.List;
 import java.util.concurrent.TimeUnit;
 
 /**
@@ -53,15 +49,13 @@ final class JavaLimboHandler implements BedrockPacketHandler {
     private final String target;
     private final String transferAddress;
     private final int transferPort;
-    private final List<String> backendAttempts;
     private boolean networkSettingsSent;
     private boolean loginReceived;
     private boolean resourceStackSent;
     private boolean transferSent;
 
     JavaLimboHandler(BedrockServerSession session, String gameVersion,
-                     String target, String transferAddress, int transferPort,
-                     List<String> backendAttempts) {
+                     String target, String transferAddress, int transferPort) {
         this.session = session;
         String cid = "";
         try {
@@ -79,23 +73,6 @@ final class JavaLimboHandler implements BedrockPacketHandler {
         this.target = target;
         this.transferAddress = transferAddress;
         this.transferPort = transferPort;
-        this.backendAttempts = backendAttempts == null ? List.of() : List.copyOf(backendAttempts);
-    }
-
-    /** 把本房间的 Velocity 后端尝试列表按玩家显示名暂存，供 GeyserNetease 登录时发给 HZL。 */
-    private void rememberBackendAttempts(LoginPacket packet) {
-        if (backendAttempts.isEmpty()) return;
-        try {
-            if (packet.getAuthPayload() instanceof CertificateChainPayload chain) {
-                var result = NetEaseEncryptionUtils.validateChain(chain);
-                String name = result.identityClaims().extraData.displayName;
-                if (name != null && !name.isBlank()) {
-                    RoomBackendRouteRegistry.remember(name, backendAttempts);
-                }
-            }
-        } catch (Throwable t) {
-            NeteaseExtension.gatewayDebug("[JavaLimbo] 记录房间后端尝试列表失败: " + t.getMessage() + " " + connTag());
-        }
     }
 
     private String connTag() {
@@ -124,7 +101,6 @@ final class JavaLimboHandler implements BedrockPacketHandler {
     public PacketSignal handle(LoginPacket packet) {
         if (!networkSettingsSent) return PacketSignal.HANDLED;
         loginReceived = true;
-        rememberBackendAttempts(packet);
         String clientVersion = parseClientGameVersion(packet);
         if (clientVersion != null && !clientVersion.isBlank()) gameVersion = clientVersion;
         NeteaseExtension.gatewayDebug("[JavaLimbo] 收到 Login（protocol=" + packet.getProtocolVersion()

@@ -13,7 +13,6 @@ import org.cloudburstmc.protocol.common.DefinitionRegistry;
 import org.geysermc.geyser.registry.type.BlockMappings;
 import org.geysermc.geyser.registry.type.GeyserBedrockBlock;
 import org.geysermc.geyser.session.GeyserSession;
-import java.util.List;
 
 public class NeteaseSession {
 
@@ -24,7 +23,6 @@ public class NeteaseSession {
     private boolean loginDeferred;
     private boolean authenticated;
     private long uid;
-    private volatile List<String> backendAttempts = List.of();
 
     private volatile int[] blockRtToHash;
     private volatile boolean[] blockHashValid;
@@ -47,8 +45,6 @@ public class NeteaseSession {
     public void setAuthenticated(boolean v) { authenticated = v; }
     public long uid() { return uid; }
     public void setUid(long v) { uid = v; }
-    public List<String> backendAttempts() { return backendAttempts; }
-    public void setBackendAttempts(List<String> attempts) { this.backendAttempts = attempts == null ? List.of() : List.copyOf(attempts); }
 
     public int toBlockNetworkId(int runtimeId) {
         int[] hash = getBlockRtToHash();

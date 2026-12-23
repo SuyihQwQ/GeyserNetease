@@ -49,7 +49,7 @@ cp build/libs/GeyserNeteaseExtension.jar dist/GeyserNeteaseExtension.jar
 
 ## 关键行为约定
 
-- 房间独立 Velocity 后端路由：`gateway.accounts[].backend-routing`（`enabled` / `attempts`）。`attempts` 是 `velocity.toml [servers]` 的 server 名（不是 host:port）。GeyserNetease 网关 limbo Login 时 `JavaLimboHandler→RoomBackendRouteRegistry` 按玩家显示名暂存，GeyserNetease `ClientTypeMarkerTranslator` 登录 CONFIGURATION 阶段发送 `hzl:backend-route`（每行一个 server 名）给 HZL；HZL `ClientTypeMarkerHandler` 存到 `HyperZonePlayer.backendAttempts`，`OutPreAuthSessionHandler.connectToReleasedTarget` 在 `PlayerChooseInitialServerEvent` 后按顺序 `createConnectionRequest(server).connect()`，失败试下一个，全失败回退原 event.initialServer。未开/空列表完全走原逻辑；不影响 `gateway.target`/transfer 地址。
+- 房间后端尝试列表配置归 HZL 侧（用户自行维护）；GeyserNetease 1.14/1.15 的 `gateway.accounts[].backend-routing` 与 `hzl:backend-route` 发送已全部撤回删除。
 
 - 独立运行：`config.yml` 顶级 `hzl-integration`（默认 true，兼容 HZL 部署）；隐藏 HZL 的独立 Geyser 设 false 后跳过全部 `hzl:client-type` / `hzl:skin` 自定义负载。扩展不引用任何 HZL 类，所有 HZL 发送路径 try/catch；无 HZL 时独立功能（映射/配方/4D跳过）不受影响。
 
