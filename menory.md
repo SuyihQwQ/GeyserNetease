@@ -70,7 +70,7 @@ cp build/libs/GeyserNeteaseExtension.jar dist/GeyserNeteaseExtension.jar
 - 配置结构版本：`NeteaseConfig.CURRENT_CONFIG_VERSION=2`，config.yml 首行 `config-version: 2`；`NeteaseConfigLoader.load` 对无版本旧配置自动 v1→v2（备份 config.yml.v1.bak，补 config-version、缺失 server-address/sniff/gateway 默认块，原子写回，POSIX 新建 600）。`gateway.qqbot.announce-events` 为 v2 新字段。
 - 安全/健壮性：http-bind 非回环必须 http-token（否则拒绝启动）；token 常量时间比较；HTTP executor 关闭；device-cache 路径限制账号目录内；webhook URL 仅 http/https + 日志去 query；shutdown hook 可移除；详见 docs/SECURITY_AUDIT.md 与 docs/LOGGING.md。
 - 日志约定：`[Gateway]`/`[QQBot]`/`[Webhook]`/`[JavaGateway/id]` 前缀，INFO 一行结果，debug 才详细；docs/LOGGING.md。
-- 安装包 3.10.35.303118 / 更新包 3.10.37.303431：engineVersion 同为 3.10.0.300675，协议仍 898；更新包仅 37 新增 + 8 修改 assets（vanilla.mcp + ccui），无引擎/协议变化。
+- 安装包 3.10.35.303118 / 更新包 3.10.37.303431 → 3.10.46.304054（2026-12-25，中间 3.10.38/3.10.39）：engineVersion 同为 3.10.0.300675，协议仍 898；3.10.46 assets 1063→1213（+150 / ~38 / -0，ccui_packs、vip_resource、vanilla.mcp），无引擎/协议变化；最新安装包仍 3.10.35.303118。
 - 网易锻造台：`CraftingDataSerializer_v465`（v898 实际 serializer）只写统一 `CraftingDataPacket.getCraftingData()`；`NeteaseRecipeFix` 之前漏 `getSmithingTrimData()` → 所有盔甲纹饰/锻造台配方丢失。现补 `unified.addAll(cd.getSmithingTrimData())` 并记录 smithing transform/trim recipe id 到 availableRecipeIds。
 - 鞘翅变唱片：`NeteaseItemMappings` 克隆 ItemMappings 时 `storedItems` 走 default 复制 26.70 的旧映射；`GliderUtils.toBedrockChest` 用 stale elytra definition(574→1.21.130 music_disc_cat) 注入。现从 newItems 重建 `StoredItemMappings`，elytra→603。
 - 玩家推挤：保持原版 Geyser 行为，不实现 Java→Bedrock 的玩家碰撞推挤（Geyser #3702 未实现；中文名也保持原样，由后端 CnUsername 等补丁处理）。

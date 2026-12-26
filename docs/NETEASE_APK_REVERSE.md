@@ -1,4 +1,4 @@
-# 网易基岩安装包 & 更新包逆向记录（3.10.35 → 3.10.37）
+# 网易基岩安装包 & 更新包逆向记录（3.10.35 → 3.10.46）
 
 本文记录对网易《我的世界》中国版 Android 安装包与更新包的分析结论，作为 v898 协议支持的依据。
 
@@ -40,6 +40,32 @@
 对照：国际版 `Minecraft+PE+1.26.71.1+v8a.apk`（770,286,266 字节，SHA256
 `e1871baaab5ffe929dfcb505188c0f5864af44ca518107f240e71f85c1423f36`）的协议号是 2259，
 与 26.70 相同，Geyser 2.12.2 自带 `Bedrock_v2259` 已覆盖，也不构成新协议。
+
+## 2.1 后续热更新（3.10.38 → 3.10.46）
+
+2026-12-26 重新查询网易 g79 更新清单（`https://g79.update.netease.com/patch_list/production/g79_rn_patchlist`），
+Android 补丁版本已从 `3.10.37.303431` 更新到 **`3.10.46.304054`**（中间还有 `3.10.38.303810`、`3.10.39.303943`）：
+
+| 项 | 值 |
+|---|---|
+| 最新补丁 | `3.10.46.304054` |
+| manifest.zip | 60,955 字节，SHA256 `63e50b478f165c9bc22cde0264d4b44a8151b9fe1641cbabd613000860b57d65` |
+| manifest 内 version | `3.10.46.304054` |
+| engineVersion | `3.10.0.300675`（与 3.10.35 / 3.10.37 相同） |
+| asset 条目数 | 1063 → 1213（新增 150、修改 38、删除 0） |
+| 新增/修改分布 | 148 个 `ccui_packs` 资源 + 2 个 `storge/vip_resource` 新增；34 个 `ccui_packs`、3 个 `storge/vip_resource` 与 `vanilla.mcp` 修改 |
+| `vanilla.mcp` | 28,539,449 → 28,772,920 字节，MD5 `839736d1e81e2f0ef5ba712bdc342635` → `bf536c09e90987c21df87c5baef37e4d` |
+
+结论：`3.10.38`～`3.10.46` 仍是**资源/UI 热更新**，`libminecraftpe.so` 引擎版本仍为 `3.10.0.300675`，
+基岩版协议仍为 **898**，无需改 codec / 方块物品映射。最新安装包仍是 `3.10.35.303118`（pack list 未变）。
+
+复现：
+
+```bash
+curl -4 -sS https://g79.update.netease.com/patch_list/production/g79_rn_patchlist | python3 -c 'import json,sys; d=json.load(sys.stdin); print(d["android"][-1], d["urlNew"])'
+curl -4 -sSL -o manifest.zip https://g79-102.gph.netease.com/android_3.10.46.304054/3.10.46.304054/android/manifest.zip
+unzip -p manifest.zip manifest.temp | python3 -c 'import json,sys; d=json.load(sys.stdin); print(d["version"], d["engineVersion"], len(d["assets"]))'
+```
 
 ## 3. 从安装包确认的网易私有协议包（0xC8–0xEC）
 
