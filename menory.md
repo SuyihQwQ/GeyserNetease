@@ -6,7 +6,7 @@
 ## 基线
 
 - 仓库：`SuyihQwQ/GeyserNetease`（当前同步目标）；原上游 `DHY0627/GeyserNetease`。
-- 扩展版本：`1.15.1`（`build.gradle.kts` 与 `src/main/resources/extension.yml` 保持一致）。
+- 扩展版本：`1.15.2`（`build.gradle.kts` 与 `src/main/resources/extension.yml` 保持一致）。
 - 仅支持**最新版本**：
   - Geyser **2.12.2**（扩展 API `2.12.2`，Java 21，bedrock-codec `3.0.0.Beta15`）
   - 网易 3.10 / 基岩版 1.21.130 / 协议 **898**（唯一 codec：`v898_netease`）
@@ -49,6 +49,8 @@ cp build/libs/GeyserNeteaseExtension.jar dist/GeyserNeteaseExtension.jar
 
 ## 关键行为约定
 
+- 网易补丁 mpay：新版 `verify_pwd` 直接返回 `user`（含 `id`/`token`/`ext_access_token`/`display_username`），不再返回 ticket+finish；`MpayClient.loginByPhonePassword` 直接 `decodeUser`；URS 密码摘要改为 `hex(MD5(GBK(密码)))`；`verify_sms` 仍 ticket+finish。
+
 - 房间/登录方式后端尝试列表配置归 HZL 侧（用户 0288f13）：HZL `[v-server.backend-attempt-list-override]`（enabled 默认 false + yggdrasil-official/yggdrasil-skin-site/floodgate-international/floodgate-netease/offline）与独立 `floodgate-gn` 模块（处理 `hzl:client-type`、兼容 `hzl:backend-route`）。GeyserNetease 1.14/1.15 的 `gateway.accounts[].backend-routing` 与 `hzl:backend-route` 发送已全部撤回删除。
 
 - 独立运行：`config.yml` 顶级 `hzl-integration`（默认 true，兼容 HZL 部署）；隐藏 HZL 的独立 Geyser 设 false 后跳过全部 `hzl:client-type` / `hzl:skin` 自定义负载。扩展不引用任何 HZL 类，所有 HZL 发送路径 try/catch；无 HZL 时独立功能（映射/配方/4D跳过）不受影响。
@@ -63,7 +65,7 @@ cp build/libs/GeyserNeteaseExtension.jar dist/GeyserNeteaseExtension.jar
 - 未知 `SoundEvent` 降级为 `UNDEFINED`，避免 v898 codec 序列化崩溃踢人。
 - 网易私有协议包：0xC8–0xEC 共 25 个（见 docs/NETEASE_APK_REVERSE.md）；已注册 200/202/203/228/236 与 20 个 `NetEaseRawPacket` 占位（201/204-210/223-227/229-235）防 `UnknownPacket` NPE。236 SyncSkin 用 `SyncSkinPacket` 四轮交错条目+尾部 SerializedSkin；PlayerList 在 v819-898 的 ADD 后有 5 组网易尾部字段（新 `PlayerListSerializer_v898_NetEase`）。
 - 2026-12-21 映射修复：v1.11.0 误改为原版 Geyser 26.70 映射导致网易客户端方块全部乱套，已恢复 1.21.130 回退链路（`NeteaseItemMappings.install` + clone/patchAll + hashing=true）。不要再次禁用。
-- QQ 广播类型：`GatewayRoomEvent` 枚举（room_alive / room_changed / room_recovered / room_recreated / room_dead / room_closed / account_error / room_update）。默认 `gateway.qqbot.announce-events` 只播 5 种关键状态（不含 room_closed）——不扰人；`{event_label}` `{event}` `{old_room_id}` 模板占位符让状态清楚。`room_closed` 用于代理关闭/重载（原误用 room_dead）。
+- QQ 广播类型：`GatewayRoomEvent` 枚举（room_alive / room_changed / room_recovered / room_recreated / room_dead / room_closed / account_error / room_update）。`announce-events` 默认 6 种含 `room_closed`；`announce-room-closed` 默认 true（旧配置未列 room_closed 也生效），关服/重载广播 `room_closed` 保留原房间号（Webhook/QQ）；`{event_label}` `{event}` `{old_room_id}` 模板占位符让状态清楚。
 - 配置结构版本：`NeteaseConfig.CURRENT_CONFIG_VERSION=2`，config.yml 首行 `config-version: 2`；`NeteaseConfigLoader.load` 对无版本旧配置自动 v1→v2（备份 config.yml.v1.bak，补 config-version、缺失 server-address/sniff/gateway 默认块，原子写回，POSIX 新建 600）。`gateway.qqbot.announce-events` 为 v2 新字段。
 - 安全/健壮性：http-bind 非回环必须 http-token（否则拒绝启动）；token 常量时间比较；HTTP executor 关闭；device-cache 路径限制账号目录内；webhook URL 仅 http/https + 日志去 query；shutdown hook 可移除；详见 docs/SECURITY_AUDIT.md 与 docs/LOGGING.md。
 - 日志约定：`[Gateway]`/`[QQBot]`/`[Webhook]`/`[JavaGateway/id]` 前缀，INFO 一行结果，debug 才详细；docs/LOGGING.md。

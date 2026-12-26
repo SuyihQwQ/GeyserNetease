@@ -5,6 +5,8 @@
 
 ## 当前支持范围
 
+- 适配网易补丁后的手机号密码登录：mpay `verify_pwd` 直接返回 `user`（不再返回 ticket），手机号+密码直接解析 `user.id/token`；URS 密码摘要使用 GBK MD5
+- 修复 `/geyser reload` / 关服时没有房间通知：`room_closed` 默认开启（`announce-room-closed: true`，旧配置也生效），关闭通知保留原房间号；Webhook/QQ 队列先 flush 再停止
 - **Geyser 2.12.2**（`extension.yml` 的 `api: 2.12.2`，Java 21，bedrock-codec 3.0.0.Beta15）
 - **网易 3.10 / 基岩版 1.21.130 / 协议 898**（仅 v898 codec；旧网易协议 630/686/766/819/860 适配已移除）
 - **Floodgate 2.2.x**（可选）
@@ -29,7 +31,7 @@
 - HyperZoneLogin（HZL）协作：网易会话在 `ClientboundLoginFinished` 后于 CONFIGURATION 阶段发送 `hzl:client-type` 插件消息（UTF-8 `netease`），供代理区分网易/国际基岩版登录方式；国际基岩客户端不发送
 - 逆向 3.10.35 安装包 + 3.10.37 更新包：确认协议仍为 898、engineVersion 未变（仅资源/UI 热更）；补齐网易私有包 236 `SYNC_SKIN_PACKET`、20 个未知私有包占位与 `PlayerListPacket` 网易尾部字段（详见 docs/NETEASE_APK_REVERSE.md）
 - 许可证与第三方组件声明：`LICENSE` 与上游 GeyserNetease 保持一致；新增 `THIRD_PARTY_NOTICES.md`
-- QQ 机器人广播增加状态类型：`room_recovered` / `room_recreated` / `room_closed`（默认 `announce-events` 只播 5 种关键状态，不播 room_closed，不扰人）；支持 `{event_label}` 等占位符
+- QQ 机器人广播增加状态类型：`room_recovered` / `room_recreated` / `room_closed`；`room_closed` 默认开启（`announce-room-closed`，关服/重载通知保留原房间号）；支持 `{event_label}` 等占位符
 - 配置结构版本 v2：`config-version: 2` 自动迁移 v1（备份 config.yml.v1.bak）、简化 config.yml 并增加注释；新增 `gateway.qqbot.announce-events`
 - 安全性/健壮性：非回环 HTTP 查询必须 token、常量时间比较、device-cache 路径限制、Webhook URL 校验、HTTP executor 与 shutdown hook 清理；日志统一 `[Gateway]`/`[QQBot]`/`[Webhook]` 前缀并精简
 - 修复 v1.11.0 误用原版 Geyser 26.70 方块/物品映射导致网易客户端方块全部乱套：恢复 1.21.130 block palette / item runtime id / 方块哈希回退映射（详见 docs/MAPPING.md）

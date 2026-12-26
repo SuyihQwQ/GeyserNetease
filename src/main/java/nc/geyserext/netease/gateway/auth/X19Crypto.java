@@ -45,8 +45,12 @@ public final class X19Crypto {
     }
 
     public static String md5Hex(String value) {
+        return md5Hex(value.getBytes(StandardCharsets.UTF_8));
+    }
+
+    public static String md5Hex(byte[] value) {
         try {
-            byte[] digest = MessageDigest.getInstance("MD5").digest(value.getBytes(StandardCharsets.UTF_8));
+            byte[] digest = MessageDigest.getInstance("MD5").digest(value);
             StringBuilder sb = new StringBuilder(32);
             for (byte b : digest) sb.append(String.format("%02x", b & 0xff));
             return sb.toString();

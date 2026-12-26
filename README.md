@@ -134,6 +134,7 @@ GRADLE_OPTS='-Dhttp.proxyHost=127.0.0.1 -Dhttp.proxyPort=10808 -Dhttps.proxyHost
 - `nc.geyserext.netease.protocol.NeteaseCodecSelfTest`：v898 codec 注册、67 位 PlayerAuthInput 标志、Text/Animate/CommandRequest/ResourcePackStack 线格式、limbo 包
 - `nc.geyserext.netease.config.NeteaseConfigSelfTest`：`config.yml` 默认值与字段
 - `nc.geyserext.netease.protocol.AuthSelfTest`：sauth 保序、x19/g79 加密 token、mpay sauth
+- `nc.geyserext.netease.gateway.auth.MpayClientSelfTest`：新版 mpay `verify_pwd` 直接返回 user、GBK 密码摘要
 - `nc.geyserext.netease.protocol.TanSelfTest`：ChaCha8、Tan 包与批量加解密
 - `nc.geyserext.netease.gateway.QqBotSelfTest`：QQ 机器人 Markdown/模板/事件
 - `nc.geyserext.netease.gateway.BlockFallbackSelfTest`：方块回退（黑曜石等）
@@ -217,7 +218,7 @@ gateway:
     client-secret: ""
     group-openids: []
     announce: true
-    announce-events: [room_alive, room_changed, room_recovered, room_recreated, room_dead]
+    announce-events: [room_alive, room_changed, room_recovered, room_recreated, room_dead, room_closed]
     announce-template: "【GeyserNetEase】{account} {event_label}：房间号 {room_id}（{room_name}）"
     announce-dead-template: "【GeyserNetEase】{account} 房间已失效，正在重新创建房间…"
     reply-on-mention: true
@@ -253,8 +254,8 @@ gateway:
 - 房间失效/重建/登录失败重试都会写 `gateway/accounts/<id>/room.json`。
 - 连续失败（登录 / 凭据 / 房间运行）达到 `login-failure-limit` 后该账号会**关闭并报错**，不再无限重试；重试间隔按 `login-retry-base-seconds` 起指数退避。
 - 登录/凭据失败记为 `login_failed`，事件为 `account_error`，**不会当作 room_dead 推向 QQ 群**。
-- QQ 机器人按 `announce-events` 发不同状态公告（默认 `room_alive` / `room_changed` / `room_recovered` / `room_recreated` / `room_dead`），模板用 `{event_label}` 显示状态；`room_closed` 默认不播，避免打扰。同一轮失败不会重复刷群；长时间无网关消息时心跳看门狗会自动重连。
-- **代理关闭 / `/geyser reload` 时**：仍存活的所有房间会向 Webhook 广播 `room_closed`（默认不播 QQ）；再停止旧网关、重新创建房间。
+- QQ 机器人按 `announce-events` 发不同状态公告（默认 `room_alive` / `room_changed` / `room_recovered` / `room_recreated` / `room_dead` / `room_closed`），模板用 `{event_label}` 显示状态；`room_closed` 由 `announce-room-closed`（默认 `true`）控制，旧配置未列 `room_closed` 也会在关服/重载时通知，设 `announce-room-closed: false` 可关闭。同一轮失败不会重复刷群；长时间无网关消息时心跳看门狗会自动重连。
+- **代理关闭 / `/geyser reload` 时**：仍存活的所有房间会向 Webhook 和 QQ 群广播 `room_closed`（保留原房间号）；再停止旧网关、重新创建房间。
 - `room-name` 已移除：网易端无法可靠修改房间名，固定使用客户端内置标题「来和我一起玩吧！」。
 
 完整字段、HTTP 接口、Webhook/QQ 机器人和状态诊断见：

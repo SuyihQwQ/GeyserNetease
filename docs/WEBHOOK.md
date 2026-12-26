@@ -170,8 +170,8 @@ X-Gateway-Secret: your-secret
 > 只在首次进入该状态时向 Webhook 和 QQ 推送一次；后续重试只更新内部状态，不重复推送。
 > QQ 公告另外只对之前成功公告过存活房间的账号广播 `room_dead`，`account_error` 永不广播到 QQ。
 >
-> 代理/服务器关闭或 `/geyser reload` 时，网关会对仍存活的房间额外推送一次 `room_closed`（Webhook + QQ，
-> QQ 默认不播报该事件，可在 `announce-events` 中加入）；等待发送队列 flush 再关闭；重载后新房间创建成功会再推送 `room_alive`。
+> 代理/服务器关闭或 `/geyser reload` 时，网关会对仍存活的房间额外推送一次 `room_closed`（Webhook + QQ，保留原房间号）；
+> QQ 默认播报该事件（可用 `announce-room-closed: false` 关闭）；等待发送队列 flush 再关闭；重载后新房间创建成功会再推送 `room_alive`。
 
 ### 3.4 各事件示例
 

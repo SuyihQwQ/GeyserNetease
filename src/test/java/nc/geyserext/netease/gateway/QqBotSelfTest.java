@@ -54,7 +54,11 @@ public final class QqBotSelfTest {
         check(svc.isAnnounceEvent(GatewayRoomEvent.ROOM_ALIVE), "default announce room_alive");
         check(svc.isAnnounceEvent(GatewayRoomEvent.ROOM_DEAD), "default announce room_dead");
         check(svc.isAnnounceEvent(GatewayRoomEvent.ROOM_RECOVERED), "default announce room_recovered");
-        check(!svc.isAnnounceEvent(GatewayRoomEvent.ROOM_CLOSED), "default quiet: no room_closed");
+        check(svc.isAnnounceEvent(GatewayRoomEvent.ROOM_CLOSED), "default announce room_closed (reload/shutdown)");
+        cfg.announceEvents = List.of("room_dead");
+        check(svc.isAnnounceEvent(GatewayRoomEvent.ROOM_CLOSED), "old config without room_closed still notifies via announce-room-closed");
+        cfg.announceRoomClosed = false;
+        check(!svc.isAnnounceEvent(GatewayRoomEvent.ROOM_CLOSED), "announce-room-closed=false disables room_closed");
         check(!svc.isAnnounceEvent(GatewayRoomEvent.ROOM_UPDATE), "never announce room_update");
         cfg.announceEvents = List.of("room_dead");
         check(svc.isAnnounceEvent(GatewayRoomEvent.ROOM_DEAD) && !svc.isAnnounceEvent(GatewayRoomEvent.ROOM_ALIVE),

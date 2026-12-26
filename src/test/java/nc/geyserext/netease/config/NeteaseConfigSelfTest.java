@@ -31,14 +31,15 @@ public final class NeteaseConfigSelfTest {
             "qqbot group-openids default empty");
         check(defaults.gateway().qqbot.announce && defaults.gateway().qqbot.replyOnMention,
             "qqbot announce/reply-on-mention default true");
+        check(defaults.gateway().qqbot.announceRoomClosed, "qqbot announce-room-closed default true");
         check(defaults.gateway().qqbot.announceDeadTemplate != null
             && !defaults.gateway().qqbot.announceDeadTemplate.isBlank(), "qqbot announce-dead-template default");
         check(defaults.configVersion() == NeteaseConfig.CURRENT_CONFIG_VERSION, "config-version default current");
-        check(defaults.gateway().qqbot.announceEvents != null && defaults.gateway().qqbot.announceEvents.size() == 5,
-            "qqbot announce-events default 5");
+        check(defaults.gateway().qqbot.announceEvents != null && defaults.gateway().qqbot.announceEvents.size() == 6,
+            "qqbot announce-events default 6");
         check(defaults.gateway().qqbot.announceEvents.contains("room_recovered")
-            && !defaults.gateway().qqbot.announceEvents.contains("room_closed"),
-            "qqbot announce-events quiet default");
+            && defaults.gateway().qqbot.announceEvents.contains("room_closed"),
+            "qqbot announce-events includes room_closed");
         check(defaults.gateway().qqbot.announceTemplate.contains("{event_label}"), "qqbot template has event_label");
 
         java.util.Map<String, Object> legacy = new java.util.LinkedHashMap<>();

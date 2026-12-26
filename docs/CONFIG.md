@@ -31,7 +31,8 @@ gateway:
   transfer-port: 0
   webhook: { url: "", secret: "", http-port: 0, http-bind: "127.0.0.1", http-token: "" }
   qqbot: { enabled: false, app-id: "", client-secret: "", group-openids: [], announce: true,
-           announce-events: [room_alive, room_changed, room_recovered, room_recreated, room_dead],
+           announce-events: [room_alive, room_changed, room_recovered, room_recreated, room_dead, room_closed],
+           announce-room-closed: true,
            announce-template: "...", announce-dead-template: "...", reply-on-mention: true, ... }
   accounts: [ { id: "account-1", enabled: false, login-mode: "4399", username: "", password: "" } ]
 ```
@@ -47,5 +48,5 @@ gateway:
 ## v1 → v2 要点
 
 - 新增 `config-version: 2`；
-- 新增 `gateway.qqbot.announce-events`（默认 5 种关键状态，`room_closed` 默认不播，避免打扰）；
+- 新增 `gateway.qqbot.announce-events`（默认 6 种关键状态，含 `room_closed`；`announce-room-closed` 默认 true，关服/重载也会通知）；
 - `announce-template` 默认改用 `{event_label}`，让广播自带状态（房间可用 / 房间号已变更 / 房间已恢复 / 房间已重建 / 房间失效）。

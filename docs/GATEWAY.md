@@ -89,7 +89,8 @@ gateway:
 | `client-secret` | `""` | QQ 开放平台 AppSecret |
 | `group-openids` | `[]` | 接收房间号公告的群 group_openid 列表 |
 | `announce` | `true` | 房间公告总开关 |
-| `announce-events` | 5 种关键事件 | 公告事件白名单，见下方事件表 |
+| `announce-events` | 6 种关键事件 | 公告事件白名单（默认含 `room_closed`），见下方事件表 |
+| `announce-room-closed` | `true` | 是否公告 `room_closed`（关服/重载通知）；旧配置未列 `room_closed` 也默认生效 |
 | `announce-template` | 见 config.yml | 公告模板，含 `{event_label}` 等占位符 |
 | `announce-dead-template` | 见 config.yml | `room_dead` 失效公告模板；留空回退 `announce-template` |
 | `reply-on-mention` | `true` | 被 @ 时回复当前房间号（@所有人 不回复） |
@@ -139,6 +140,9 @@ gateway:
 
 > 4399/网易登录有频率限制；账号登录失败后 Java 运行时会等待并自动重试。连续失败时请检查
 > 账号密码/风控，避免频繁重试触发更严格限制。
+>
+> **网易补丁后手机号密码登录**：新版 mpay `verify_pwd` 直接返回 `user`（含 `id` / `token` / `ext_access_token` / `display_username`），
+> 不再返回 `ticket` 后调 `finish`；`MpayClient` 已按新响应解析，并把 URS 密码摘要改为 `hex(MD5(GBK(密码)))`。`verify_sms` 仍走 `ticket` + `finish`。
 
 ---
 
@@ -161,7 +165,7 @@ extensions/geyser-netease/
 - 每个账号对应一个独立 Java 运行时和独立房间，可同时在线。
 - 插件每 2 秒读取一次 `room.json`，房间号或状态变化时更新状态并推送 Webhook。
 - 房间断开/失效后自动重建；插件停止时会优雅结束所有账号运行时。
-- **代理/服务器关闭或 `/geyser reload` 时**：管理器会对仍存活的房间广播 `room_closed`（Webhook + QQ 群），等待发送队列 flush 后再停止账号、QQ 机器人与 Webhook；重载后新房间会广播 `room_alive`。
+- **代理/服务器关闭或 `/geyser reload` 时**：管理器会对仍存活的房间广播 `room_closed`（Webhook + QQ 群，保留原房间号），等待发送队列 flush 后再停止账号、QQ 机器人与 Webhook；重载后新房间会广播 `room_alive`。
 - `config.yml` 内含账号明文密码，请限制扩展目录访问权限。
 
 ---
@@ -326,7 +330,7 @@ curl http://127.0.0.1:8765/status
 | 玩家加入房间后没有 Transfer | 检查网关日志中的 limbo/status=4/Transfer 日志；确认目标 Geyser 已装本扩展且 `target` 对玩家可达 |
 | 日志出现 `no network path to this server was found` / `juice: Send failed, errno=101` | Java limbo 已只绑定 IPv4 候选；放行服务器 UDP（limbo 使用独立随机端口，不是 19132/19133），开启 `gateway.debug: true` 查看 `ICE URL` 与 `ICE 仅使用 IPv4 绑定地址` 日志；确认主机可访问网易 TURN/STUN 服务器 |
 | 多账号只想启用部分 | 把对应账号的 `enabled` 设为 `false`；`id` 必须唯一 |
-| 代理关闭或 `/geyser reload` 时群里没有“房间已关闭” | 默认 `announce-events` 不含 `room_closed`（避免打扰）；需要时把它加入即可。确认该账号此前成功公告过存活房间，关闭/重载时会先 flush QQ/Webhook 队列再停止 |
+| 代理关闭或 `/geyser reload` 时群里没有“房间已关闭” | 确认 `announce` 与 `announce-room-closed` 为 `true`（默认均为 true），且该账号此前成功公告过存活房间。关闭/重载时会先 flush QQ/Webhook 队列再停止 |
 
 更多日志排查可临时设置 `gateway.debug: true`（输出较详细，排查完建议关闭）。
 
@@ -415,7 +419,7 @@ curl http://127.0.0.1:8765/status
     "last_error": "",
     "group_openids": 1,
     "announce": true,
-    "announce_events": ["room_alive", "room_changed", "room_recovered", "room_recreated", "room_dead"],
+    "announce_events": ["room_alive", "room_changed", "room_recovered", "room_recreated", "room_dead", "room_closed"],
     "reply_on_mention": true,
     "last_message_age_ms": 12000
   },

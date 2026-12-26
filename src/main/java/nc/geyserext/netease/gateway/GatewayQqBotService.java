@@ -180,7 +180,7 @@ final class GatewayQqBotService {
 
     /**
      * 房间事件回调：只对配置 {@code announce-events} 中且可公告的事件（{@link GatewayRoomEvent#broadcastable()}）
-     * 向指定群发送公告。默认不公告 room_closed / room_update / account_error，避免打扰。
+     * 向指定群发送公告。默认公告 room_closed；room_update / account_error 不公告。
      */
     void onRoomEvent(GatewayRoomEvent event, GatewayRoomState state, GatewayRoomState previous) {
         if (!isEnabled() || state == null || event == null || !config.announce) return;
@@ -232,6 +232,8 @@ final class GatewayQqBotService {
         if (event == null || !event.broadcastable()) return false;
         List<String> configured = config.announceEvents;
         if (configured == null || configured.isEmpty()) configured = defaultAnnounceEvents();
+        // room_closed 由独立开关控制（默认 true），兼容旧配置未在 announce-events 中列出它的场景。
+        if (event == GatewayRoomEvent.ROOM_CLOSED && config.announceRoomClosed) return true;
         for (String raw : configured) {
             if (raw == null) continue;
             String value = raw.trim();
@@ -242,7 +244,7 @@ final class GatewayQqBotService {
     }
 
     static List<String> defaultAnnounceEvents() {
-        return List.of("room_alive", "room_changed", "room_recovered", "room_recreated", "room_dead");
+        return List.of("room_alive", "room_changed", "room_recovered", "room_recreated", "room_dead", "room_closed");
     }
 
     // ------------------------------------------------------------------

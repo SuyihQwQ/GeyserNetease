@@ -46,7 +46,11 @@ public final class GatewayQqBotConfig {
      */
     @JsonProperty("announce-events")
     public List<String> announceEvents = new ArrayList<>(List.of(
-        "room_alive", "room_changed", "room_recovered", "room_recreated", "room_dead"));
+        "room_alive", "room_changed", "room_recovered", "room_recreated", "room_dead", "room_closed"));
+
+    /** 是否公告 room_closed（代理关闭 / `/geyser reload` 时仍存活房间的关闭通知）；默认 true。 */
+    @JsonProperty("announce-room-closed")
+    public boolean announceRoomClosed = true;
 
     /** 公告文本模板，支持 {event_label} {event} {old_room_id} 等占位符（完整列表见 docs/QQBOT.md）。 */
     @JsonProperty("announce-template")

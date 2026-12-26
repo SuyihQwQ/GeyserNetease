@@ -31,8 +31,9 @@ gateway:
     group-openids: []
     announce: true
     # 公告事件：room_alive / room_changed / room_recovered / room_recreated / room_dead / room_closed
-    # 默认只播 5 种关键状态；不想被重启打扰就不加 room_closed
-    announce-events: [room_alive, room_changed, room_recovered, room_recreated, room_dead]
+    # 默认包含 room_closed（关服/重载时通知）；可用 announce-room-closed: false 关闭
+    announce-events: [room_alive, room_changed, room_recovered, room_recreated, room_dead, room_closed]
+    announce-room-closed: true
     # 占位符：{account} {event_label} {event} {room_id} {old_room_id} {room_name} {target} {host_nether_id} {status} {recreations} {updated_at}
     announce-template: "【GeyserNetEase】{account} {event_label}：房间号 {room_id}（{room_name}）"
     # room_dead 专用；留空回退 announce-template

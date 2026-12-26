@@ -170,14 +170,17 @@ public final class NeteaseGatewayManager {
             if (snap.roomId() <= 0) continue;
             GatewayRoomState dead = new GatewayRoomState(snap.account(), 0, snap.roomName(), snap.target(),
                 snap.hostNetherId(), "dead", snap.recreations(), Instant.now().toString());
+            // 关闭通知保留原房间号（Webhook/QQ 消息中可显示玩家应离开的房间号）；HTTP 状态里仍标记为 dead/0。
+            GatewayRoomState closed = new GatewayRoomState(snap.account(), snap.roomId(), snap.roomName(), snap.target(),
+                snap.hostNetherId(), "dead", snap.recreations(), dead.updatedAt());
             rooms.put(account.id, dead);
             lastEvents.put(account.id, GatewayRoomEvent.ROOM_CLOSED.key());
             NeteaseExtension.info("[Gateway] " + account.id + " 房间已关闭 | room_id=" + snap.roomId());
             if (webhookClient != null) {
-                webhookClient.push(account.id, account.account.webhookUrl, dead, GatewayRoomEvent.ROOM_CLOSED.key());
+                webhookClient.push(account.id, account.account.webhookUrl, closed, GatewayRoomEvent.ROOM_CLOSED.key());
             }
             if (qqBot != null) {
-                qqBot.onRoomEvent(GatewayRoomEvent.ROOM_CLOSED, dead, snap);
+                qqBot.onRoomEvent(GatewayRoomEvent.ROOM_CLOSED, closed, snap);
             }
         }
     }

@@ -19,6 +19,7 @@ import java.net.URLEncoder;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -129,20 +130,21 @@ public final class MpayClient {
     public SauthCookie loginByPhonePassword(String phone, String password) throws Exception {
         phone = phone.trim();
         Device dev = ensureDevice();
-        String ticket = verifyPassword(phone, password);
-        User user = finishPhoneLogin(phone, ticket);
+        // 新版本 mpay 的 verify_pwd 直接返回 user（id/token）；旧版本返回 ticket 时仍兼容 finish。
+        PhoneVerify verify = verifyPassword(phone, password);
+        User user = verify.user() != null ? verify.user() : finishPhoneLogin(phone, verify.ticket());
         return buildSauthCookie(user, dev, SDK_VERSION);
     }
 
     public SauthCookie loginByPhoneSms(String phone, SmsCodeProvider provider) throws Exception {
         phone = phone.trim();
         Device dev = ensureDevice();
-        String ticket = obtainSmsTicket(phone, provider);
-        User user = finishPhoneLogin(phone, ticket);
+        PhoneVerify verify = obtainSmsVerify(phone, provider);
+        User user = verify.user() != null ? verify.user() : finishPhoneLogin(phone, verify.ticket());
         return buildSauthCookie(user, dev, SDK_VERSION);
     }
 
-    private String obtainSmsTicket(String phone, SmsCodeProvider provider) throws Exception {
+    private PhoneVerify obtainSmsVerify(String phone, SmsCodeProvider provider) throws Exception {
         SmsChallenge challenge = requestSms(phone);
         if (provider == null) {
             throw new IllegalStateException(challenge.upstream()
@@ -172,8 +174,9 @@ public final class MpayClient {
         Device dev = ensureDevice();
         ObjectNode plain = MAPPER.createObjectNode();
         plain.put("username", email);
-        plain.put("password", X19Crypto.md5Hex(password));
+        plain.put("password", ursPasswordHash(password));
         plain.put("unique_id", dev.uniqueId());
+        plain.put("password_level", passwordLevel(password));
         String params = aesEcbPkcs7Hex(MAPPER.writeValueAsBytes(plain), aesKey(dev));
 
         Map<String, String> v = baseParams();
@@ -241,17 +244,17 @@ public final class MpayClient {
         }
     }
 
-    private String verifySms(String phone, String code, String upContent) throws Exception {
+    private PhoneVerify verifySms(String phone, String code, String upContent) throws Exception {
         Device dev = ensureDevice();
         Map<String, String> v = baseParams();
         v.put("device_id", dev.id());
         v.put("mobile", phone);
         v.put("smscode", code == null ? "" : code);
         v.put("up_content", upContent == null ? "" : upContent);
-        return ticketFrom(postForm("/mpay/api/users/login/mobile/verify_sms", v));
+        return parsePhoneVerify(postForm("/mpay/api/users/login/mobile/verify_sms", v));
     }
 
-    private String verifyPassword(String phone, String password) throws Exception {
+    private PhoneVerify verifyPassword(String phone, String password) throws Exception {
         Device dev = ensureDevice();
         long now = System.currentTimeMillis();
         Map<String, String> v = baseParams();
@@ -260,14 +263,14 @@ public final class MpayClient {
         v.put("mcount_transaction_id", "3");
         v.put("mobile", phone);
         v.put("opt_fields", SCOPE);
-        v.put("password", X19Crypto.md5Hex(password));
+        v.put("password", ursPasswordHash(password));
         v.put("up_content", "");
         v.put("transid", dev.uniqueId() + "_" + now + "_100022997");
         v.put("uni_transaction_id", dev.uniqueId() + "_" + now + "_100023001");
         v.put("urs_udid", dev.uniqueId());
         String path = "/mpay/api/users/login/mobile/verify_pwd?un="
             + queryEscape(Base64.getEncoder().encodeToString(phone.getBytes(StandardCharsets.UTF_8)));
-        return ticketFrom(postForm(path, v));
+        return parsePhoneVerify(postForm(path, v));
     }
 
     private User finishPhoneLogin(String phone, String ticket) throws Exception {
@@ -281,26 +284,107 @@ public final class MpayClient {
         return decodeUser(postForm(path, v));
     }
 
-    private String ticketFrom(byte[] body) throws Exception {
+    record PhoneVerify(String ticket, User user) {}
+
+    /**
+     * 解析手机号验证响应：旧版返回 ticket（再调 finish），新版补丁 verify_pwd 直接返回 user。
+     */
+    private PhoneVerify parsePhoneVerify(byte[] body) throws Exception {
+        return parsePhoneVerifyJson(body);
+    }
+
+    static PhoneVerify parsePhoneVerifyJson(byte[] body) throws Exception {
         JsonNode root = MAPPER.readTree(body);
         String ticket = root.path("ticket").asText("");
-        if (ticket.isBlank()) {
-            String hint = root.path("guide_text").asText("");
-            if (hint.isBlank()) hint = truncate(new String(body, StandardCharsets.UTF_8), 256);
-            throw new IllegalStateException("mpay 未返回 ticket: " + hint);
+        if (!ticket.isBlank()) return new PhoneVerify(ticket, null);
+        try {
+            return new PhoneVerify("", decodeUserJson(body));
+        } catch (Exception ignored) {
         }
-        return ticket;
+        String hint = root.path("guide_text").asText("");
+        if (hint.isBlank()) hint = truncate(new String(body, StandardCharsets.UTF_8), 256);
+        throw new IllegalStateException("mpay 未返回 ticket: " + hint);
     }
 
     private User decodeUser(byte[] body) throws Exception {
+        return decodeUserJson(body);
+    }
+
+    /** 解析 mpay 的 user 响应；兼容新版 verify_pwd 直接返回 user 的字段形态。 */
+    static User decodeUserJson(byte[] body) throws Exception {
         JsonNode root = MAPPER.readTree(body);
         JsonNode user = root.path("user");
-        String id = user.path("id").asText("");
-        String token = user.path("token").asText("");
+        if (!user.isObject()) user = root;
+        String id = firstText(user.path("id"), user.path("user_id"), user.path("uid"), user.path("sdkuid"));
+        String token = firstText(user.path("token"), user.path("sessionid"), user.path("session_id"),
+            user.path("ext_access_token"));
         if (id.isBlank() || token.isBlank()) {
-            throw new IllegalStateException("mpay 登录失败: 响应中没有有效的 user");
+            throw new IllegalStateException("mpay 登录失败: 响应中没有有效的 user (fields=" + fieldNames(user) + ")");
         }
-        return new User(id, token, user.path("nickname").asText(""));
+        String nickname = firstText(user.path("nickname"), user.path("display_username"), user.path("name"));
+        return new User(id, token, nickname);
+    }
+
+    private static String firstText(JsonNode... nodes) {
+        for (JsonNode node : nodes) {
+            if (node != null && !node.isMissingNode() && !node.isNull()) {
+                String text = node.asText("");
+                if (!text.isBlank()) return text;
+            }
+        }
+        return "";
+    }
+
+    private static String fieldNames(JsonNode node) {
+        if (node == null || !node.isObject()) return "[]";
+        StringBuilder sb = new StringBuilder("[");
+        var it = node.fieldNames();
+        int count = 0;
+        while (it.hasNext() && count < 32) {
+            if (count++ > 0) sb.append(',');
+            sb.append(it.next());
+        }
+        return sb.append(']').toString();
+    }
+
+    /** URS 密码摘要：hex(MD5(GBK(密码)))；纯 ASCII 与 UTF-8 结果一致。 */
+    public static String ursPasswordHash(String password) {
+        byte[] bytes;
+        try {
+            bytes = password.getBytes(Charset.forName("GBK"));
+        } catch (Throwable t) {
+            bytes = password.getBytes(StandardCharsets.UTF_8);
+        }
+        return X19Crypto.md5Hex(bytes);
+    }
+
+    /** 密码强度等级（0~3），与 URS 客户端 password_level 语义一致。 */
+    public static int passwordLevel(String password) {
+        int len = password == null ? 0 : password.codePointCount(0, password.length());
+        if (len == 0) return 0;
+        boolean hasAlpha = false, hasDigit = false, allAlpha = true, allDigit = true, allSpecial = true;
+        boolean hasNonAlnum = false, hasNonDigit = false;
+        for (int i = 0; i < password.length(); ) {
+            int cp = password.codePointAt(i);
+            i += Character.charCount(cp);
+            boolean alpha = (cp >= 'a' && cp <= 'z') || (cp >= 'A' && cp <= 'Z');
+            boolean digit = cp >= '0' && cp <= '9';
+            boolean asciiAlnum = alpha || digit;
+            hasAlpha |= alpha;
+            hasDigit |= digit;
+            allAlpha &= alpha;
+            allDigit &= digit;
+            allSpecial &= !asciiAlnum;
+            hasNonAlnum |= !asciiAlnum;
+            hasNonDigit |= !digit;
+        }
+        if (len < 6) return 1;
+        if ((allAlpha && len < 8) || allDigit || allSpecial) return 1;
+        if (allAlpha) return 2;
+        if (hasAlpha && hasNonAlnum && len < 8) return 2;
+        if (hasDigit && hasNonDigit && len < 8) return 2;
+        if ((hasAlpha && hasNonAlnum && len >= 8) || (hasDigit && hasNonDigit && len >= 8)) return 3;
+        return 0;
     }
 
     private Map<String, String> baseParams() {
