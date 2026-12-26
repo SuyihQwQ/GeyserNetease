@@ -219,6 +219,7 @@ gateway:
     group-openids: []
     announce: true
     announce-events: [room_alive, room_changed, room_recovered, room_recreated, room_dead, room_closed]
+    announce-room-closed: true   # 关服/重载时公告 room_closed（旧配置未列也默认生效）
     announce-template: "【GeyserNetEase】{account} {event_label}：房间号 {room_id}（{room_name}）"
     announce-dead-template: "【GeyserNetEase】{account} 房间已失效，正在重新创建房间…"
     reply-on-mention: true
