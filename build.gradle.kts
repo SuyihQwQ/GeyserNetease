@@ -4,7 +4,7 @@ plugins {
 }
 
 group = "nc.geyserext"
-version = "1.15.1"
+version = "1.15.2"
 
 java {
     sourceCompatibility = JavaVersion.VERSION_21
