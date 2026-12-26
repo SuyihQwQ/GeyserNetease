@@ -49,13 +49,7 @@ jobs:
         if: steps.version.outputs.skip != 'true'
         run: |
           chmod +x gradlew
-          set +e
-          ./gradlew shadowJar --no-daemon --stacktrace 2>&1 | tee /tmp/build.log
-          status=${PIPESTATUS[0]}
-          if [ "$status" -ne 0 ]; then
-            head -n 120 /tmp/build.log | sed 's/^/::error::/'
-          fi
-          exit "$status"
+          ./gradlew shadowJar --no-daemon --stacktrace
 
       - name: 提交版本变更并打 tag
         if: steps.version.outputs.skip != 'true'

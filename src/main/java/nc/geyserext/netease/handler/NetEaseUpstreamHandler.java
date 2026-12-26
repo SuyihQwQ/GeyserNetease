@@ -153,7 +153,8 @@ public class NetEaseUpstreamHandler extends UpstreamHandlerBase {
                 String xuid = String.valueOf(neteaseUid);
 
                 session.setAuthData(new AuthData(name, javaUuid, xuid, iat != null ? iat : -1, extra.minecraftId != null ? extra.minecraftId : ""));
-                session.setCertChainData(chain.getChain());
+                // Geyser 2.12.2 最新快照移除了 GeyserSession#setCertChainData；旧版仍存在，用反射兼容两版。
+                setCertChainDataCompat(session, chain.getChain());
 
                 String gameVersion = neteaseBedrockVersion(neteaseSession.protocolVersion());
                 if (packet.getClientJwt() != null && !packet.getClientJwt().isEmpty()) {
@@ -572,5 +573,17 @@ public class NetEaseUpstreamHandler extends UpstreamHandlerBase {
         // 00000000-0000-0000-0000-<xuid/netease_uid 的 64 位值>
         // 这样 UDP 转发与房间入口看到的 Java UUID 完全相同，也满足抗同名/存档绑定。
         return new UUID(0L, neteaseUid);
+    }
+
+    /** 兼容新旧 Geyser：旧版 GeyserSession 有 setCertChainData(List)，新版已移除。 */
+    private static void setCertChainDataCompat(GeyserSession session, java.util.List<String> chain) {
+        try {
+            java.lang.reflect.Method m = GeyserSession.class.getMethod("setCertChainData", java.util.List.class);
+            m.invoke(session, chain);
+        } catch (NoSuchMethodException ignored) {
+            // 新版 Geyser 不再在 session 上保存 certChainData；网易皮肤走 hzl:skin，不依赖它。
+        } catch (Throwable t) {
+            NeteaseExtension.debug("[GeyserNetease] setCertChainData 兼容调用失败: " + t);
+        }
     }
 }

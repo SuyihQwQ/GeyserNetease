@@ -49,6 +49,7 @@ cp build/libs/GeyserNeteaseExtension.jar dist/GeyserNeteaseExtension.jar
 
 ## 关键行为约定
 
+- Geyser 2.12.2 最新快照（2026-12-23）移除了 `GeyserSession#setCertChainData`；`NetEaseUpstreamHandler` 改为反射兼容调用（新版跳过，旧版继续设置），避免 CI/新运行时 NoSuchMethodError。
 - 网易补丁 mpay：新版 `verify_pwd` 直接返回 `user`（含 `id`/`token`/`ext_access_token`/`display_username`），不再返回 ticket+finish；`MpayClient.loginByPhonePassword` 直接 `decodeUser`；URS 密码摘要改为 `hex(MD5(GBK(密码)))`；`verify_sms` 仍 ticket+finish。
 
 - 房间/登录方式后端尝试列表配置归 HZL 侧（用户 0288f13）：HZL `[v-server.backend-attempt-list-override]`（enabled 默认 false + yggdrasil-official/yggdrasil-skin-site/floodgate-international/floodgate-netease/offline）与独立 `floodgate-gn` 模块（处理 `hzl:client-type`、兼容 `hzl:backend-route`）。GeyserNetease 1.14/1.15 的 `gateway.accounts[].backend-routing` 与 `hzl:backend-route` 发送已全部撤回删除。

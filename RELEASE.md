@@ -5,6 +5,7 @@
 
 ## 当前支持范围
 
+- 兼容 Geyser 2.12.2 最新快照：`GeyserSession#setCertChainData` 已移除，改为反射兼容（新版跳过、旧版保留），同时通过最新 Geyser API 编译
 - 适配网易补丁后的手机号密码登录：mpay `verify_pwd` 直接返回 `user`（不再返回 ticket），手机号+密码直接解析 `user.id/token`；URS 密码摘要使用 GBK MD5
 - 修复 `/geyser reload` / 关服时没有房间通知：`room_closed` 默认开启（`announce-room-closed: true`，旧配置也生效），关闭通知保留原房间号；Webhook/QQ 队列先 flush 再停止
 - **Geyser 2.12.2**（`extension.yml` 的 `api: 2.12.2`，Java 21，bedrock-codec 3.0.0.Beta15）
